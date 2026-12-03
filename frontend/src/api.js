@@ -3,8 +3,14 @@ import axios from "axios";
 // Frontend talks ONLY to the backend. It never calls the Gen AI
 // service directly; AI chat goes through POST /api/v1/ai/chat.
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "/api/v1",
-  timeout: 20000,
+  baseURL:
+    import.meta.env.VITE_API_BASE_URL ||
+    import.meta.env.VITE_API_URL ||
+    "/api/v1",
+  // 60s, not 20s: the backend waits 60s for a cold Gen AI server
+  // (first Groq call can take over 20s), so the frontend must wait
+  // at least as long or the first demo question times out here.
+  timeout: 60000,
 });
 
 // GitHub Pages is static hosting only, so there is no backend there.
@@ -95,4 +101,14 @@ export async function getInsights() {
     }
     throw err;
   }
+}
+
+// Download URL for the manual CSV export (GET /api/v1/export/csv).
+// The file is for MANUAL upload by the owner in Seller Centre; the
+// backend never syncs to any marketplace by itself.
+export function exportCsvUrl(channel = "") {
+  const base = api.defaults.baseURL || "/api/v1";
+  return channel
+    ? `${base}/export/csv?channel=${encodeURIComponent(channel)}`
+    : `${base}/export/csv`;
 }

@@ -1,5 +1,7 @@
+import "./style.css";
 import {
   askAi,
+  exportCsvUrl,
   getInsights,
   getProduct,
   isStaticPages,
@@ -39,7 +41,35 @@ function productCard(p) {
 
 async function renderList() {
   app.innerHTML = `<h2 class="text-xl font-bold mb-4">Daftar Produk (Data Contoh)</h2>
+    <div class="card mb-4 text-sm">
+      <p class="font-semibold mb-1">Panduan singkat</p>
+      <ol class="list-decimal ml-5 space-y-1 text-slate-600">
+        <li>Lihat stok dan harga contoh tiap produk di kartu produk, lalu klik Lihat Detail untuk riwayat pergerakan stok.</li>
+        <li>Ubah stok dari halaman detail produk, lalu simpan dan periksa baris statusnya (berhasil atau gagal).</li>
+        <li>Export CSV untuk di-upload manual oleh owner di Seller Centre; pilih channel dulu kalau hanya butuh satu channel.</li>
+        <li>Tanya soal produk, stok, atau harga di halaman Chat AI; jawaban memakai data contoh dan status Generative AI-nya tampil di bawah jawaban.</li>
+        <li>Lihat ringkasan bisnis dan forecast 7 hari di halaman Insights.</li>
+      </ol>
+    </div>
+    <div class="card mb-4 flex flex-wrap gap-2 items-center">
+      <span class="text-sm font-semibold">Export CSV (upload manual):</span>
+      <select id="export-channel" class="border rounded px-2 py-1 text-sm">
+        <option value="">Semua channel</option>
+        <option>Shopee</option><option>Tokopedia</option>
+        <option>Instagram</option><option>Facebook</option><option>Carousell</option>
+      </select>
+      <button id="export-csv" class="bg-slate-900 text-white px-3 py-1 rounded text-sm">Export CSV</button>
+      <span class="text-xs text-slate-500">File CSV stok dan harga dari data induk, untuk di-upload manual oleh owner di Seller Centre (bukan sinkronisasi otomatis). Periksa kolom di Seller Centre sebelum mass upload pertama.</span>
+    </div>
     <div id="status"></div><div id="grid" class="product-grid mt-4"></div>`;
+  document.getElementById("export-csv").addEventListener("click", () => {
+    if (isStaticPages()) {
+      setStatus(document.getElementById("status"), "error", "Export CSV butuh backend, jadi nonaktif di demo statis GitHub Pages.");
+      return;
+    }
+    const channel = document.getElementById("export-channel").value;
+    window.open(exportCsvUrl(channel), "_blank");
+  });
   const status = document.getElementById("status");
   setStatus(status, "loading", "Memuat produk...");
   try {
@@ -142,7 +172,29 @@ async function renderInsights() {
     // from the Data Science dummy outputs. Every figure is labelled
     // dummy; when the outputs are missing the backend returns
     // data_science: null and a note, shown below instead of crashing.
-    let dsHtml = `<p class="text-sm mt-2">${d.data_science_note || "Bagian Data Science tidak tersedia."}</p>`;
+    // Forecast section (Data Science): 7-day unit forecast per product.
+    // Shown only when the backend serves data_science.forecast_model;
+    // otherwise a clear note is shown and nothing crashes.
+    let forecastHtml = `<p class="text-sm mt-2">Forecast belum tersedia (forecast_model.json belum ada di output Data Science).</p>`;
+    if (d.data_science && d.data_science.forecast_model) {
+      const f = d.data_science.forecast_model;
+      const modelRows = (f.models || [])
+        .map((mo) => `<tr class="border-t"><td class="px-2 py-1">${mo.name}</td><td class="px-2 py-1">${mo.mae ?? "-"}</td><td class="px-2 py-1">${mo.rmse ?? "-"}</td><td class="px-2 py-1">${mo.r2 ?? "-"}</td><td class="px-2 py-1 text-xs">${mo.notes || ""}</td></tr>`)
+        .join("");
+      const forecastRows = (f.forecast || [])
+        .map((row) => `<tr class="border-t"><td class="px-2 py-1">${row.product_id}</td><td class="px-2 py-1">${row.product_name || "-"}</td><td class="px-2 py-1">${row.forecast_units_next_7d ?? "-"}</td><td class="px-2 py-1">${row.recent_30d_units ?? "-"}</td><td class="px-2 py-1">${row.stock_dummy ?? "-"}</td><td class="px-2 py-1">${row.low_stock_flag ? "Ya" : "Tidak"}</td></tr>`)
+        .join("");
+      forecastHtml = `
+        <h3 class="font-semibold mt-4">Dashboard Data Science: Forecast 7 Hari (Data Dummy)</h3>
+        <p class="text-sm">Model terpilih: ${f.selected_model || "-"} | Horizon: ${f.horizon_days ?? 7} hari | Split: ${f.split || "-"}</p>
+        <p class="text-sm">Perbandingan baseline: ${f.baseline_comparison || "-"}</p>
+        <h4 class="font-semibold mt-3">Perbandingan model (dummy)</h4>
+        <table class="text-sm mt-1 w-full"><thead><tr class="text-left"><th class="px-2 py-1">Model</th><th class="px-2 py-1">MAE</th><th class="px-2 py-1">RMSE</th><th class="px-2 py-1">R2</th><th class="px-2 py-1">Catatan</th></tr></thead><tbody>${modelRows || `<tr><td class="px-2 py-1" colspan="5">Belum ada model.</td></tr>`}</tbody></table>
+        <h4 class="font-semibold mt-3">Forecast unit 7 hari ke depan per produk (dummy)</h4>
+        <table class="text-sm mt-1 w-full"><thead><tr class="text-left"><th class="px-2 py-1">Product ID</th><th class="px-2 py-1">Produk</th><th class="px-2 py-1">Forecast 7 hari</th><th class="px-2 py-1">Unit 30 hari terakhir</th><th class="px-2 py-1">Stok dummy</th><th class="px-2 py-1">Stok menipis</th></tr></thead><tbody>${forecastRows || `<tr><td class="px-2 py-1" colspan="6">Belum ada forecast.</td></tr>`}</tbody></table>
+        <p class="text-sm text-slate-500 mt-2">${f.limitation || "Forecast ini hanya demo pada data dummy, bukan rekomendasi restock."}</p>`;
+    }
+    let dsHtml = `<h3 class="font-semibold mt-4">Dashboard Data Science</h3><p class="text-sm mt-2">${d.data_science_note || "Bagian Data Science tidak tersedia."}</p>`;
     if (d.data_science) {
       const s = d.data_science.business_summary;
       const m = d.data_science.baseline_model;
@@ -164,7 +216,8 @@ async function renderInsights() {
         <h3 class="font-semibold mt-4">Model baseline low-stock (Data Dummy)</h3>
         <p>Accuracy test dummy: ${m.accuracy} | Macro F1 test dummy: ${m.macro_f1}</p>
         <p class="text-sm">Split: ${m.split} | Train ${m.train_rows} baris, test ${m.test_rows} baris.</p>
-        <p class="text-sm text-slate-500">${m.limitation || "Angka ini hanya demo pipeline pada data dummy, bukan forecast untuk ditindaklanjuti."}</p>`;
+        <p class="text-sm text-slate-500">${m.limitation || "Angka ini hanya demo pipeline pada data dummy, bukan forecast untuk ditindaklanjuti."}</p>
+        ${forecastHtml}`;
     }
     document.getElementById("insights").innerHTML = `
       <div class="card">

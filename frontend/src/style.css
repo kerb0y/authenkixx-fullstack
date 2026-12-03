@@ -1,5 +1,8 @@
-/* Prototype styles on top of Tailwind CDN. Responsive by design:
-   cards stack on small screens and form a grid on larger screens. */
+@import "tailwindcss";
+
+/* Custom styles on top of Tailwind (installed properly, no CDN).
+   Responsive by design: cards stack on small screens and form a
+   grid on larger screens. */
 .product-grid {
   display: grid;
   grid-template-columns: 1fr;

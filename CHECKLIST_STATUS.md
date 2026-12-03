@@ -1,6 +1,6 @@
-# Disclaimer and Checklist Status - Phase 1 (not final)
+# Disclaimer and Checklist Status - Phase 2 (not final)
 
-By Ade Bintang. Team A26-CS200, Asah 2026 capstone, UMKM Authenkixx.
+By kerb0y. Team A26-CS200, Asah 2026 capstone, UMKM Authenkixx.
 
 ## Final target
 
@@ -17,19 +17,79 @@ Use-case core that must stay true in the final version:
   channel labels. There is no automatic two-way sync to those platforms.
 - No orders, payments, shipping, promotions, or customer data.
 
-## Current status: Phase 1, not final
+## Current status: Phase 2, not final
 
-This commit is Phase 1. It does NOT yet claim full checklist
-compliance. Do not quote Phase 1 numbers or features as the final
-result.
+This commit is Phase 2 (2 December 2026). It does NOT yet claim full
+checklist compliance. Do not quote Phase 2 numbers or features as the
+final result.
 
-### Fulfilled in Phase 1
+### Fulfilled in Phase 2 (verified 2 December 2026)
 
 - Full-Stack: decoupled Express backend and Vite frontend, routes
   under /api/v1/, Joi validation, Axios networking, clear
   success/failure/loading states, Gen AI accessed only via the
-  backend, Gen AI history stored, API contract agreed across repos,
-  GitHub history for all three repos.
+  backend, API contract agreed across repos, GitHub history for all
+  three repos.
+- Real database: SQLite file by default (backend/data/inventory.db,
+  seeded idempotently from backend/data/inventory.json: 120 dummy
+  products, 114 opening movements), PostgreSQL via DATABASE_URL
+  (package pg) for Railway. Gen AI history is stored in the
+  database (ai_history table), not a JSON file. Smoke test 11/11
+  and new DB/CSV/insights test 31/31 pass. Honest limit: the
+  PostgreSQL code path has NOT been tested against a live Postgres
+  server (none was available in this environment); only the SQLite
+  path is verified live.
+- Tailwind CSS is properly installed (Tailwind v4 with
+  @tailwindcss/vite); the CDN script is removed and `npm run build`
+  passes with no CDN reference anywhere.
+- Full-Stack + Data Science integration: GET /api/v1/insights now
+  serves Data Science business summary, baseline model metrics, AND
+  the 7-day forecast model (data_science.forecast_model), with a
+  graceful fallback when those files are missing. The insights page
+  in the web app now shows a Data Science Dashboard section
+  (business summary, baseline metrics, low-stock list, forecast
+  table). Verified against the real forecast_model.json from the
+  data-science repo (selected model Ridge, MAE 3.9856, 120 forecast
+  rows); final integration sign-off stays with the coordinator
+  because the data-science repo is worked on in parallel.
+- Perbaikan 3 Des 2026 (audit kekurangan): di Railway, folder
+  data-science TIDAK ADA di samping backend, jadi insights dulu
+  akan menampilkan data_science: null (DEPLOY.md lama bahkan
+  menulis itu sebagai hal yang diterima). Sekarang backend membawa
+  salinan snapshot DS di `backend/data/ds_outputs/` (3 file JSON
+  per 3 Des 2026) dan `src/ds_outputs.js` memakainya sebagai
+  fallback kalau folder data-science tidak ditemukan. Diverifikasi
+  dengan simulasi Railway (backend dijalankan dari folder
+  terpisah tanpa repo data-science): insights tetap menampilkan
+  data_science, forecast Ridge, 120 baris, 30 produk stok menipis.
+  Tiga tes baru ditambahkan (total backend 34 tes, semua lolos),
+  termasuk tes yang gagal kalau snapshot-nya basi. DEPLOY.md
+  backend diperbarui: langkah verifikasi insights sekarang
+  memeriksa data_science terisi.
+- Perbaikan 3 Des 2026 (audit kekurangan): file `.dockerignore`
+  ditambahkan di backend, frontend, gen-ai, dan data-science
+  (sebelumnya tidak ada; build context Docker ikut mengirim
+  node_modules, .venv, dan file tes).
+- Perbaikan 3 Des 2026 (audit kekurangan): `API_CONTRACT.md` di
+  ketiga repo sudah beda isinya (salinan Full-Stack paling baru,
+  Gen AI masih Phase 1). Disatukan ke satu versi yang sama persis
+  di ketiga repo (tambah `POST /sentiment`, urutan fallback DS
+  outputs, dan status forecast yang sudah ter-wire).
+- Manual CSV bridge: GET /api/v1/export/csv (optional ?channel)
+  returns stock and price per channel from the master inventory,
+  with an Export CSV button on the product list page. Documented as
+  MANUAL Seller Centre upload, not automatic sync; no seller
+  credentials, no scraping.
+- Railway deployment prepared (not deployed): backend/Dockerfile,
+  backend/railway.json, frontend/Dockerfile, frontend/railway.json,
+  backend/DEPLOY.md, frontend/DEPLOY.md. The frontend static server
+  (serve-dist.cjs) was verified locally (200 for /, CSS, and JS).
+  The Dockerfiles themselves could NOT be validated with a docker
+  build (no Docker in this environment); the first real Railway
+  deploy is still untested.
+
+### Fulfilled in Phase 1
+
 - Full-Stack + Data Science integration: GET /api/v1/insights now
   serves Data Science business summary and baseline model metrics,
   with a graceful fallback when those files are missing.
@@ -45,20 +105,10 @@ result.
   Streamlit dashboard with filters and file upload, outputs provided
   in a form other teams can consume.
 
-### Partial in Phase 1
+### Partial in Phase 1 (unchanged in Phase 2 unless noted above)
 
-- Tailwind CSS is loaded via CDN in the prototype; a proper install
-  is still needed for production.
-- Prototype persistence is a JSON file, not a production database.
-- Gen AI history is stored in a JSON file, not a database.
-- Data Science outputs are served as JSON through /api/v1/insights,
-  but the Streamlit dashboard itself is not yet embedded in the
-  Full-Stack web app.
 - The Gen AI intent model is trained on dummy intent examples, not
   yet on data supplied by the Data Science team in the checklist sense.
-- Data Science has one baseline classification model only; a
-  regression/forecasting model and a multi-model comparison for Data
-  Science are not yet built.
 - The generative AI code path exists but is disabled without an API
   key, so no proprietary generative call has been demonstrated yet.
 
@@ -68,15 +118,23 @@ result.
   as a static read-only demo on GitHub Pages
   (https://kerb0y.github.io/authenkixx-fullstack/); backend,
   Gen AI service, and production database are not deployed yet, so
-  stock updates and AI chat do not work on Pages.
+  stock updates and AI chat do not work on Pages. Railway files are
+  prepared but no deploy has been run.
 - Real embedding model plus vector database RAG (ChromaDB, FAISS,
   Pinecone, or Weaviate). Phase 1 uses TF-IDF retrieval only.
-- Login or multi-user authentication. Phase 1 is owner-only and
+- Login or multi-user authentication. Phase 2 is owner-only and
   single-user by design.
 - Optional side quests, if the team chooses them: sentiment
   classification model, and Telegram/WhatsApp integration.
 - Replacement of dummy data with owner-decided data, and retraining
   plus re-comparison of models on that larger data.
+
+## Main Quest yang masih terbuka (dinilai 3 Des 2026 dari Checklist Tech Stack)
+
+- Deploy publik: belum. Railway disiapkan (Dockerfile, railway.json, DEPLOY.md per service), belum di-deploy. Lihat Paket Deploy Railway 3 Des.
+- Mockup sebelum pengembangan: tidak ada mockup sebelum pengembangan. Sebagai gantinya, `frontend/WIREFRAME.md` ditulis 3 Des 2026 sebagai catatan desain dari aplikasi yang sudah dibangun (4 halaman + keputusan desain), dengan tanggal asli dan tanpa klaim dibuat sebelum pengembangan. Dibangun Musa, karena Ade memutuskan paket tugas tim tidak dipakai dan semua dikerjakan Musa.
+- Panduan pengguna di aplikasi: terpenuhi 3 Des 2026. Bagian Panduan singkat (5 langkah: lihat stok, ubah stok, export CSV, chat AI, insights) ditambahkan di halaman daftar produk (`frontend/src/main.js`); build frontend lolos.
+- Sisanya terpenuhi dan terverifikasi 2-3 Des 2026: decoupled FE/BE, Vite, Express `/api/v1`, Tailwind v4 (tanpa CDN), Axios, SQLite/Postgres, Gen AI hanya lewat backend, hasil DS tampil di fitur insights, riwayat AI di database, validasi Joi, pesan gagal jelas, responsif (viewport), riwayat Git/GitHub.
 
 ## Data warning
 

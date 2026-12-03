@@ -6,8 +6,9 @@ Gen AI is accessed ONLY via this backend (POST /api/v1/ai/chat proxies
 to GENAI_SERVICE_URL, default http://127.0.0.1:8000/chat). The frontend
 never calls the Gen AI service directly.
 All data is dummy. No automatic sync, no orders/payments/shipping/
-customer data. Gen AI chat history is stored in data/ai_history.json
-(question, intent, answer, timestamp only; no customer data).
+customer data. Gen AI chat history is stored in the database
+(SQLite file by default, PostgreSQL when DATABASE_URL is set;
+see backend/src/storage.js), never as a customer record.
 */
 const express = require("express");
 const cors = require("cors");
@@ -24,6 +25,7 @@ const {
   saveInventory,
   loadAiHistory,
   appendAiHistory,
+  getStorageBackend,
 } = require("./src/storage");
 const { loadDsOutputs } = require("./src/ds_outputs");
 
@@ -39,12 +41,17 @@ const ok = (res, data) => res.json({ status: "success", data });
 const fail = (res, status, message) =>
   res.status(status).json({ status: "error", message });
 
+// Express 4 does not forward async rejections, so every async route
+// goes through this wrapper and lands in the 500 handler below.
+const asyncHandler = (fn) => (req, res, next) =>
+  Promise.resolve(fn(req, res, next)).catch(next);
+
 app.get("/health", (req, res) => ok(res, { service: "fullstack-backend-prototype" }));
 
 // --- Products -------------------------------------------------------
-app.get("/api/v1/products", (req, res) => {
+app.get("/api/v1/products", asyncHandler(async (req, res) => {
   const { search = "", availability = "", channel = "" } = req.query;
-  let products = loadInventory().products;
+  let products = (await loadInventory()).products;
   if (search) {
     products = products.filter((p) =>
       p.name.toLowerCase().includes(search.toLowerCase())
@@ -53,63 +60,70 @@ app.get("/api/v1/products", (req, res) => {
   if (availability) products = products.filter((p) => p.availability === availability);
   if (channel) products = products.filter((p) => p.channels.includes(channel));
   ok(res, products);
-});
+}));
 
-app.get("/api/v1/products/:id", (req, res) => {
-  const product = loadInventory().products.find((p) => p.id === req.params.id);
+app.get("/api/v1/products/:id", asyncHandler(async (req, res) => {
+  const product = (await loadInventory()).products.find((p) => p.id === req.params.id);
   if (!product) return fail(res, 404, "Product not found");
   ok(res, product);
-});
+}));
 
-app.post("/api/v1/products", (req, res) => {
+app.post("/api/v1/products", asyncHandler(async (req, res) => {
   const result = validate(productSchema, req.body);
   if (!result.ok) return fail(res, 400, result.message);
-  const data = loadInventory();
+  const data = await loadInventory();
+  const taken = new Set(data.products.map((p) => p.id));
+  let n = data.products.length + 1;
+  let id = `DUMMY-${String(n).padStart(3, "0")}`;
+  while (taken.has(id)) {
+    n += 1;
+    id = `DUMMY-${String(n).padStart(3, "0")}`;
+  }
   const product = {
-    id: `DUMMY-${String(data.products.length + 1).padStart(3, "0")}`,
+    id,
     ...result.value,
     data_label: "dummy",
   };
   data.products.push(product);
-  saveInventory(data);
+  await saveInventory(data);
   res.status(201).json({ status: "success", data: product });
-});
+}));
 
-app.put("/api/v1/products/:id", (req, res) => {
+app.put("/api/v1/products/:id", asyncHandler(async (req, res) => {
   const result = validate(productUpdateSchema, req.body);
   if (!result.ok) return fail(res, 400, result.message);
-  const data = loadInventory();
+  const data = await loadInventory();
   const product = data.products.find((p) => p.id === req.params.id);
   if (!product) return fail(res, 404, "Product not found");
   Object.assign(product, result.value);
   if (result.value.stock !== undefined) {
     product.availability = availabilityForStock(product.stock);
   }
-  saveInventory(data);
+  await saveInventory(data);
   ok(res, product);
-});
+}));
 
-app.delete("/api/v1/products/:id", (req, res) => {
-  const data = loadInventory();
+app.delete("/api/v1/products/:id", asyncHandler(async (req, res) => {
+  const data = await loadInventory();
   const index = data.products.findIndex((p) => p.id === req.params.id);
   if (index === -1) return fail(res, 404, "Product not found");
   const [removed] = data.products.splice(index, 1);
-  saveInventory(data);
+  await saveInventory(data);
   ok(res, removed);
-});
+}));
 
 // --- Stock movements --------------------------------------------------
-app.get("/api/v1/movements", (req, res) => {
+app.get("/api/v1/movements", asyncHandler(async (req, res) => {
   const { product_id = "" } = req.query;
-  let movements = loadInventory().movements;
+  let movements = (await loadInventory()).movements;
   if (product_id) movements = movements.filter((m) => m.product_id === product_id);
   ok(res, movements);
-});
+}));
 
-app.post("/api/v1/products/:id/stock", (req, res) => {
+app.post("/api/v1/products/:id/stock", asyncHandler(async (req, res) => {
   const result = validate(stockMovementSchema, req.body);
   if (!result.ok) return fail(res, 400, result.message);
-  const data = loadInventory();
+  const data = await loadInventory();
   const product = data.products.find((p) => p.id === req.params.id);
   if (!product) return fail(res, 404, "Product not found");
   const { type, quantity, note } = result.value;
@@ -128,19 +142,75 @@ app.post("/api/v1/products/:id/stock", (req, res) => {
     created_at: new Date().toISOString(),
   };
   data.movements.push(movement);
-  saveInventory(data);
+  await saveInventory(data);
   res.status(201).json({ status: "success", data: { product, movement } });
-});
+}));
+
+// --- CSV export (manual bulk upload bridge, NOT automatic sync) ------
+// GET /api/v1/export/csv?channel=Shopee
+// Returns one CSV row per product per channel from the single master
+// inventory, in a shape close to the Shopee/Tokopedia bulk-upload
+// templates (product_id, sku, product_name, price_idr, stock,
+// channel, data_label). The owner downloads this file and uploads it
+// MANUALLY in Seller Centre; nothing here talks to any marketplace,
+// and no seller credential is ever used. Without ?channel every
+// product is exported once per channel label it carries.
+const EXPORT_CHANNELS = ["Shopee", "Tokopedia", "Instagram", "Facebook", "Carousell"];
+
+function csvEscape(value) {
+  const text = String(value ?? "");
+  if (/[",\n\r]/.test(text)) return `"${text.replace(/"/g, '""')}"`;
+  return text;
+}
+
+app.get("/api/v1/export/csv", asyncHandler(async (req, res) => {
+  const channel = (req.query.channel || "").trim();
+  if (channel && !EXPORT_CHANNELS.includes(channel)) {
+    return fail(
+      res,
+      400,
+      `Unknown channel "${channel}". Use one of: ${EXPORT_CHANNELS.join(", ")}.`
+    );
+  }
+  const { products } = await loadInventory();
+  const rows = [["product_id", "sku", "product_name", "price_idr", "stock", "channel", "data_label"]];
+  for (const p of products) {
+    let channels = p.channels || [];
+    if (channel) {
+      if (!channels.includes(channel)) continue;
+      channels = [channel];
+    }
+    if (channels.length === 0) channels = [""];
+    for (const ch of channels) {
+      rows.push([p.id, p.id, p.name, p.price, p.stock, ch, p.data_label || "dummy"]);
+    }
+  }
+  const csv = rows.map((r) => r.map(csvEscape).join(",")).join("\r\n") + "\r\n";
+  const suffix = channel || "semua-channel";
+  res.setHeader("Content-Type", "text/csv; charset=utf-8");
+  res.setHeader(
+    "Content-Disposition",
+    `attachment; filename="authenkixx-stock-${suffix}-dummy.csv"`
+  );
+  res.send(csv);
+}));
 
 // --- Business insights: dummy inventory + Data Science outputs -------
 // Phase 1: the Data Science section is read from
 // data-science/outputs/business_summary.json and baseline_model.json
 // via DS_OUTPUTS_DIR (default ../../data-science/outputs from
-// fullstack/backend). If those files are missing, the endpoint still
-// returns the inventory-only insights with data_science: null and a
-// clear note, and never crashes.
-app.get("/api/v1/insights", (req, res) => {
-  const { products } = loadInventory();
+// fullstack/backend). Since the forecast step it also reads
+// forecast_model.json when present (data_science.forecast_model);
+// when that file is missing, forecast_model is null and the endpoint
+// still returns the rest. When neither DS_OUTPUTS_DIR nor the
+// sibling folder exists (Railway, where each service is built from
+// its own repo alone), the loader falls back to the bundled snapshot
+// in backend/data/ds_outputs/ (see src/ds_outputs.js). If the
+// required files are missing everywhere, the endpoint still returns
+// the inventory-only insights with data_science: null and a clear
+// note, and never crashes.
+app.get("/api/v1/insights", asyncHandler(async (req, res) => {
+  const { products } = await loadInventory();
   const lowStock = products.filter((p) => p.stock <= 5);
   const ds = loadDsOutputs();
   ok(res, {
@@ -161,27 +231,36 @@ app.get("/api/v1/insights", (req, res) => {
       ? {
           business_summary: ds.business_summary,
           baseline_model: ds.baseline_model,
+          forecast_model: ds.forecast_model,
           source_dir: ds.source_dir,
           data_label: "dummy",
         }
       : null,
     data_science_note: ds.available
-      ? "Data Science outputs loaded from DS_OUTPUTS_DIR; all figures are dummy data."
-      : `Data Science outputs not found in DS_OUTPUTS_DIR (${ds.source_dir}); showing inventory-only insights.`,
+      ? ds.forecast_available
+        ? `Data Science outputs loaded from ${ds.source_dir}, including forecast_model; all figures are dummy data.`
+        : `Data Science outputs loaded from ${ds.source_dir}; forecast_model.json was not found, so no forecast is shown. All figures are dummy data.`
+      : `Data Science outputs not found in ${ds.source_dir}; showing inventory-only insights.`,
   });
-});
+}));
 
 // --- Gen AI proxy (backend only, never frontend-direct) ---------------
-app.post("/api/v1/ai/chat", async (req, res) => {
+app.post("/api/v1/ai/chat", asyncHandler(async (req, res) => {
   const result = validate(aiChatSchema, req.body);
   if (!result.ok) return fail(res, 400, result.message);
   let genAi;
   try {
+    // 60s, not 20s: the first generative call from a cold Gen AI
+    // server can take over 20s (the Gen AI service itself allows
+    // 45s for the Groq call), and aborting at 20s made the first
+    // demo question fail even though Groq would have answered
+    // (observed 3 Dec 2026: cold-start chat failed, warm retry
+    // succeeded). The frontend also waits 60s.
     const response = await fetch(GENAI_SERVICE_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message: result.value.message }),
-      signal: AbortSignal.timeout(20000),
+      signal: AbortSignal.timeout(60000),
     });
     if (!response.ok) {
       return fail(res, 502, "Gen AI service returned an error. Please try again later.");
@@ -194,7 +273,7 @@ app.post("/api/v1/ai/chat", async (req, res) => {
       "Gen AI service is unavailable. Start the gen-ai service on port 8000 and try again."
     );
   }
-  const entry = appendAiHistory({
+  const entry = await appendAiHistory({
     message: result.value.message,
     intent: genAi.intent ?? null,
     route: genAi.route ?? null,
@@ -202,9 +281,9 @@ app.post("/api/v1/ai/chat", async (req, res) => {
     created_at: new Date().toISOString(),
   });
   ok(res, { ...genAi, history_id: entry.created_at });
-});
+}));
 
-app.get("/api/v1/ai/history", (req, res) => ok(res, loadAiHistory()));
+app.get("/api/v1/ai/history", asyncHandler(async (req, res) => ok(res, await loadAiHistory())));
 
 // --- Fallbacks ---------------------------------------------------------
 app.use("/api/v1", (req, res) => fail(res, 404, "API route not found"));
@@ -217,6 +296,7 @@ if (require.main === module) {
   app.listen(PORT, () => {
     console.log(`Prototype backend listening on http://localhost:${PORT}`);
     console.log(`Gen AI service URL: ${GENAI_SERVICE_URL}`);
+    console.log(`Storage backend: ${getStorageBackend()}`);
   });
 }
 

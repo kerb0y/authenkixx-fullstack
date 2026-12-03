@@ -1,9 +1,13 @@
 # Shared API Contract (Prototype)
 
 Agreed across Full-Stack, Gen AI, and Data Science repos. Prototype
-only, dummy data only. Version: Phase 1, 2026-10-25 (v1 was
-2026-10-24; Phase 1 changes are local only and have not been pushed
-yet; the main agent pushes after verification).
+only, dummy data only. Version: 2026-12-03 (unified: the three
+copies had drifted apart, so this one file is now identical in all
+three repos. Changes since Phase 2, 2026-12-02: Gen AI `POST
+/sentiment` endpoint added; backend DS outputs now fall back to a
+bundled snapshot in `backend/data/ds_outputs/` when the
+data-science folder is absent, e.g. on Railway. No existing route
+or response shape changed).
 
 ## General rules
 
@@ -39,6 +43,7 @@ Base URL: `/api/v1/`
 | GET | `/insights` | - | `{ total_products, total_stock, low_stock_count, low_stock_products[], by_availability, data_label: "dummy", data_science, data_science_note }` (Phase 1: see Insights shape below) |
 | POST | `/ai/chat` | `{ message: string (1-500 chars) }` | Gen AI ChatResponse, wrapped, plus `history_id` |
 | GET | `/ai/history` | - | Chat history entries `{ message, intent, route, answer, created_at }` |
+| GET | `/export/csv?channel=` | query param (optional: `Shopee`, `Tokopedia`, `Instagram`, `Facebook`, `Carousell`) | CSV file download: stock and price per channel from the master inventory. Columns: `product_id, sku, product_name, price_idr, stock, channel, data_label`. One row per product per channel label it carries; without `?channel` all products are exported. Unknown channel returns 400. Manual Seller Centre upload only: no automatic sync, no seller credentials, no scraping. |
 
 Product shape:
 ```json
@@ -57,33 +62,48 @@ updates the backend recomputes it: stock 0 = `habis`, stock <= 5 =
 `menipis`, otherwise `tersedia`. `channels` are labels only; there is
 NO automatic synchronisation with any platform.
 
-## Insights shape (Phase 1)
+## Insights shape (Phase 1, forecast added in Phase 2)
 
 `GET /api/v1/insights` now includes a Data Science section, read
 from files (not a live Data Science API):
 
-- Source files: `data-science/outputs/business_summary.json` and
-  `data-science/outputs/baseline_model.json`.
-- Directory: configurable via the `DS_OUTPUTS_DIR` environment
-  variable. Default: `../../data-science/outputs` relative to
-  `fullstack/backend` (i.e. the prototype root's
-  `data-science/outputs` folder).
+- Source files: `data-science/outputs/business_summary.json`,
+  `data-science/outputs/baseline_model.json`, and
+  `data-science/outputs/forecast_model.json` (Phase 2).
+- Directory, in order (see `backend/src/ds_outputs.js`):
+  1. `DS_OUTPUTS_DIR` when set, or a directory passed explicitly.
+     Explicit wins: a missing directory means `data_science: null`.
+  2. Otherwise the sibling folder `../../data-science/outputs`
+     relative to `fullstack/backend` (local development, where the
+     three repos sit next to each other).
+  3. Otherwise the bundled snapshot in
+     `backend/data/ds_outputs/` (a copy of the DS outputs committed
+     in the backend repo; this is the path Railway uses, because
+     each Railway service is built from its own repo alone and the
+     sibling folder does not exist there). Re-copy the three JSON
+     files there after the DS pipeline is re-run.
 - When the files are present:
   ```json
   {
     "data_science": {
       "business_summary": { "data_label": "dummy", "rows": 86400, "total_units_sold_dummy": 82526, "total_revenue_dummy_idr": 186375340000, "units_by_channel_dummy": {}, "units_by_product_dummy": {}, "low_stock_rows_dummy": 21600, "final_stock_dummy": {} },
       "baseline_model": { "data_label": "dummy", "accuracy": 0.75, "macro_f1": 0.4286, "train_rows": 96, "test_rows": 24 },
-      "source_dir": "<DS outputs directory>",
+      "forecast_model": { "data_label": "dummy", "task": "7-day unit forecast per product (dummy)", "horizon_days": 7, "split": "...", "models": [{ "name": "...", "mae": 0, "rmse": 0, "r2": 0, "notes": "..." }], "selected_model": "...", "baseline_comparison": "...", "forecast": [{ "product_id": "NK-DUMMY-001", "product_name": "...", "forecast_units_next_7d": 0, "recent_30d_units": 0, "stock_dummy": 0, "low_stock_flag": false }], "limitation": "..." },
+      "source_dir": "<DS outputs directory actually used>",
       "data_label": "dummy"
     },
-    "data_science_note": "Data Science outputs loaded from DS_OUTPUTS_DIR; all figures are dummy data."
+    "data_science_note": "Data Science outputs loaded from <source_dir>, including forecast_model; all figures are dummy data."
   }
   ```
-- When either file is missing or unreadable, the endpoint NEVER
-  crashes. It returns the inventory-only insights with
-  `"data_science": null` plus a clear `data_science_note` naming the
-  directory that was tried.
+- `forecast_model` is optional: when `forecast_model.json` is
+  missing or unreadable, `data_science.forecast_model` is `null`
+  and the endpoint still serves the business summary and baseline
+  model, with a note saying no forecast is shown. The frontend
+  Data Science Dashboard shows the same note instead of crashing.
+- When the required files are missing in every tried directory,
+  the endpoint NEVER crashes. It returns the inventory-only
+  insights with `"data_science": null` plus a clear
+  `data_science_note` naming the directory that was tried.
 - The frontend business summary page displays the Data Science
   totals, units by channel, low-stock summary, and baseline model
   metrics from this section, all labelled dummy. When
@@ -99,6 +119,7 @@ this directly). Interactive docs: `/docs` (Swagger/OpenAPI).
 | GET | `/health` | - | `{ status, service, generative_ai_configured, note }` |
 | POST | `/chat` | `{ message: string }` | ChatResponse |
 | POST | `/classify` | `{ message: string }` | ChatResponse (generative step skipped) |
+| POST | `/sentiment` | `{ text: string }` | SentimentResponse (added 3 Dec 2026, side quest S4) |
 
 ChatResponse:
 ```json
@@ -129,6 +150,23 @@ ChatResponse:
   routing only: the prototype does NOT create orders, payments,
   shipments, or returns.
 
+SentimentResponse:
+```json
+{
+  "sentiment": "positif",
+  "confidence": 0.9,
+  "note": "Trained on SmSA (11,000 real reviews, positif/negatif/netral)."
+}
+```
+- `sentiment`: one of `positif`, `negatif`, `netral`.
+- Model: TF-IDF + LogisticRegression (C=1.0, class_weight
+  balanced), trained on the real SmSA dataset from IndoNLU
+  (11,000 human-labelled Indonesian reviews; valid set 1,260;
+  accuracy 0.8667, macro F1 0.83). Empty text after preprocessing
+  returns 422. See the Gen AI README and `data/smsa/README.md`
+  for the source, licence, and the honest limitation: SmSA is
+  general-domain reviews, not shoe reviews.
+
 ## Data Science Outputs (consumed as files, not live API in prototype)
 
 - `data-science/outputs/business_summary.json`: totals, units by
@@ -136,21 +174,30 @@ ChatResponse:
   (all labelled dummy).
 - `data-science/outputs/baseline_model.json`: baseline model metrics
   and split description.
+- `data-science/outputs/forecast_model.json` (Phase 2): 7-day unit
+  forecast per product, multi-model comparison (MAE/RMSE/R2),
+  selected model, and limitation note (all labelled dummy). Schema:
+  `{ data_label, task, horizon_days, split, models[{name, mae, rmse,
+  r2, notes}], selected_model, baseline_comparison,
+  forecast[{product_id, product_name, forecast_units_next_7d,
+  recent_30d_units, stock_dummy, low_stock_flag}], limitation }`.
+  Field names are fixed by this contract; do not rename them.
 - `data-science/data/nike_dummy/nike_sales_dummy.csv` and
   `data-science/data/nike_dummy/nike_products_dummy.csv`: see
   `data-science/data/nike_dummy/nike_data_dictionary.md` for
   columns. The old 600-row `dummy_inventory_sales.csv` stays in
   `data-science/data/` as an archive only and is no longer the
   dashboard source.
-- Phase 1 integration (done): the backend `/api/v1/insights`
-  endpoint now serves these outputs in its `data_science` section
-  (see Insights shape above); the Streamlit dashboard remains the
-  interactive view.
+- Integration (done): the backend `/api/v1/insights` endpoint
+  serves these outputs in its `data_science` section (see Insights
+  shape above), with a bundled snapshot fallback in
+  `backend/data/ds_outputs/` for Railway; the Streamlit dashboard
+  remains the interactive view.
 
 ## Out of scope (all repos)
 
 Automatic two-way sync to Instagram, Facebook, Carousell, or Shopee;
 orders, payments, shipping, promotions, customer data, price
 recommendations, stock forecasting as a production feature, and any
-real UMKM data until the owner (Ade) decides to use it. There is no
+real UMKM data until the owner decides to use it. There is no
 external approver to wait for; data choices are the owner's decision.

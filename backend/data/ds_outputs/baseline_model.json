@@ -1,0 +1,16 @@
+{
+  "data_label": "dummy",
+  "features": [
+    "price_dummy_idr",
+    "total_units",
+    "recent_30d_units"
+  ],
+  "target": "low_stock (current dummy stock <= 5, product level)",
+  "split": "stratified 80/20 split, random_state=42 (scaler fitted on train only); product-level snapshot, not a time-series forecast",
+  "train_rows": 96,
+  "test_rows": 24,
+  "test_positive_rate": 0.25,
+  "accuracy": 0.75,
+  "macro_f1": 0.4286,
+  "limitation": "Dummy data only, 120 products, product-level snapshot with no daily stock trajectory, so this baseline is a pipeline demo, not a forecast to act on. It is not comparable to the old weekly low_stock_next_week baseline. Checked 3 Dec 2026: the three features carry no signal about low stock (correlations with the target are -0.03, 0.06, 0.03), because the dummy stock was generated independently of sales and price. The plain model therefore predicts 'not low stock' for every product (accuracy 0.75, macro F1 0.4286, exactly the always-negative rate); class_weight=balanced and RandomForest were tried on the same split and did not honestly improve it (macro F1 0.4167 and 0.4958 on only 24 test rows, 6 positives). The useful low-stock signal in this prototype is the rule (stock <= 5) used by the forecast and the dashboard, not this classifier. A real version needs stock-trajectory data, not just these three aggregates."
+}
