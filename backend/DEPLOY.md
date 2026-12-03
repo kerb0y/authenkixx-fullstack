@@ -55,9 +55,9 @@
      mengembalikan 120 produk dummy (seed otomatis dari
      `backend/data/inventory.json` saat tabel masih kosong).
    - `curl https://<backend-domain>/api/v1/insights` harus
-     mengembalikan `total_products: 120` dan `total_stock: 2302`,
+     mengembalikan `total_products: 120` dan `total_stock: 2433`,
      plus `data_science` yang terisi (bukan null) dengan
-     `forecast_model.selected_model` bernilai `Ridge`.
+     `forecast_model.selected_model` bernilai `HistGradientBoosting`.
 
 ## Catatan
 

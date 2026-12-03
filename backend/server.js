@@ -155,7 +155,7 @@ app.post("/api/v1/products/:id/stock", asyncHandler(async (req, res) => {
 // MANUALLY in Seller Centre; nothing here talks to any marketplace,
 // and no seller credential is ever used. Without ?channel every
 // product is exported once per channel label it carries.
-const EXPORT_CHANNELS = ["Shopee", "Tokopedia", "Instagram", "Facebook", "Carousell"];
+const EXPORT_CHANNELS = ["Shopee", "Tokopedia", "Carousell"];
 
 function csvEscape(value) {
   const text = String(value ?? "");

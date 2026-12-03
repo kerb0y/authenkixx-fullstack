@@ -6,995 +6,995 @@
   "models": [
     {
       "name": "Naive (mean of last 7 days x 7)",
-      "mae": 5.0616,
-      "rmse": 6.5053,
-      "r2": 0.1538,
+      "mae": 4.5142,
+      "rmse": 5.6774,
+      "r2": 0.1087,
       "notes": "No learning; repeats the recent 7-day daily average."
     },
     {
       "name": "Ridge",
-      "mae": 3.9856,
-      "rmse": 5.0363,
-      "r2": 0.4928,
+      "mae": 3.6317,
+      "rmse": 4.5308,
+      "r2": 0.4323,
       "notes": "Linear model on lag/rolling features, alpha=1.0."
     },
     {
       "name": "RandomForest",
-      "mae": 4.3267,
-      "rmse": 5.4046,
-      "r2": 0.4159,
+      "mae": 3.7468,
+      "rmse": 4.6679,
+      "r2": 0.3975,
       "notes": "300 trees, random_state=42."
     },
     {
       "name": "HistGradientBoosting",
-      "mae": 4.0794,
-      "rmse": 5.1556,
-      "r2": 0.4685,
+      "mae": 3.625,
+      "rmse": 4.5044,
+      "r2": 0.4389,
       "notes": "Gradient boosting, default settings, random_state=42."
     }
   ],
-  "selected_model": "Ridge",
-  "baseline_comparison": "On the same time-based test set (3720 samples, prediction dates 2026-05-23..2026-06-22), the naive baseline (mean of last 7 days x 7) scored MAE 5.0616, RMSE 6.5053, R2 0.1538. Ridge was selected on lowest test MAE (3.9856 vs naive 5.0616). The old classification baseline (LogisticRegression, low_stock at product level) is a different task and is not directly comparable: it scored accuracy 0.7500 and macro F1 0.4286, which is equal to guessing that no product is low on stock.",
+  "selected_model": "HistGradientBoosting",
+  "baseline_comparison": "On the same time-based test set (3720 samples, prediction dates 2026-05-23..2026-06-22), the naive baseline (mean of last 7 days x 7) scored MAE 4.5142, RMSE 5.6774, R2 0.1087. HistGradientBoosting was selected on lowest test MAE (3.625 vs naive 4.5142). The old classification baseline (LogisticRegression, low_stock at product level) is a different task and is not directly comparable: it scored accuracy 0.8333 and macro F1 0.4545, which is equal to guessing that no product is low on stock.",
   "forecast": [
     {
       "product_id": "NK-DUMMY-001",
       "product_name": "Nike Air Force 1 '07 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 105,
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 88,
       "stock_dummy": 25,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-002",
       "product_name": "Nike Air Max 90 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 105,
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 83,
       "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-003",
       "product_name": "Nike Air Max 270 (Contoh)",
-      "forecast_units_next_7d": 38,
-      "recent_30d_units": 171,
+      "forecast_units_next_7d": 26,
+      "recent_30d_units": 114,
       "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-004",
       "product_name": "Nike Dunk Low (Contoh)",
-      "forecast_units_next_7d": 27,
-      "recent_30d_units": 111,
+      "forecast_units_next_7d": 20,
+      "recent_30d_units": 87,
       "stock_dummy": 8,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-005",
       "product_name": "Nike Blazer Mid '77 (Contoh)",
-      "forecast_units_next_7d": 19,
-      "recent_30d_units": 76,
+      "forecast_units_next_7d": 18,
+      "recent_30d_units": 72,
       "stock_dummy": 35,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-006",
       "product_name": "Nike Cortez (Contoh)",
-      "forecast_units_next_7d": 33,
-      "recent_30d_units": 145,
+      "forecast_units_next_7d": 34,
+      "recent_30d_units": 136,
       "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-007",
       "product_name": "Nike Air Jordan 1 Mid (Contoh)",
-      "forecast_units_next_7d": 30,
-      "recent_30d_units": 129,
-      "stock_dummy": 35,
+      "forecast_units_next_7d": 20,
+      "recent_30d_units": 84,
+      "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-008",
       "product_name": "Nike Air Max 97 (Contoh)",
-      "forecast_units_next_7d": 24,
-      "recent_30d_units": 99,
-      "stock_dummy": 25,
+      "forecast_units_next_7d": 20,
+      "recent_30d_units": 84,
+      "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-009",
       "product_name": "Nike Air Max SC (Contoh)",
-      "forecast_units_next_7d": 35,
-      "recent_30d_units": 156,
-      "stock_dummy": 8,
+      "forecast_units_next_7d": 23,
+      "recent_30d_units": 93,
+      "stock_dummy": 25,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-010",
       "product_name": "Nike P-6000 (Contoh)",
-      "forecast_units_next_7d": 27,
-      "recent_30d_units": 116,
-      "stock_dummy": 8,
+      "forecast_units_next_7d": 24,
+      "recent_30d_units": 95,
+      "stock_dummy": 50,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-011",
       "product_name": "Nike Air Max Pulse (Contoh)",
-      "forecast_units_next_7d": 30,
-      "recent_30d_units": 130,
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 86,
       "stock_dummy": 8,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-012",
       "product_name": "Nike Dunk High (Contoh)",
-      "forecast_units_next_7d": 37,
-      "recent_30d_units": 165,
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 76,
       "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-013",
       "product_name": "Nike Air Force 1 '07 (Contoh)",
-      "forecast_units_next_7d": 35,
-      "recent_30d_units": 160,
-      "stock_dummy": 25,
+      "forecast_units_next_7d": 26,
+      "recent_30d_units": 122,
+      "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-014",
       "product_name": "Nike Air Max 90 (Contoh)",
-      "forecast_units_next_7d": 31,
-      "recent_30d_units": 137,
-      "stock_dummy": 60,
+      "forecast_units_next_7d": 22,
+      "recent_30d_units": 90,
+      "stock_dummy": 25,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-015",
       "product_name": "Nike Air Max 270 (Contoh)",
-      "forecast_units_next_7d": 35,
-      "recent_30d_units": 157,
-      "stock_dummy": 8,
+      "forecast_units_next_7d": 25,
+      "recent_30d_units": 102,
+      "stock_dummy": 25,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-016",
       "product_name": "Nike Dunk Low (Contoh)",
-      "forecast_units_next_7d": 28,
-      "recent_30d_units": 117,
-      "stock_dummy": 25,
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 86,
+      "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-017",
       "product_name": "Nike Blazer Mid '77 (Contoh)",
-      "forecast_units_next_7d": 36,
-      "recent_30d_units": 159,
+      "forecast_units_next_7d": 30,
+      "recent_30d_units": 134,
       "stock_dummy": 50,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-018",
       "product_name": "Nike Cortez (Contoh)",
-      "forecast_units_next_7d": 32,
-      "recent_30d_units": 140,
-      "stock_dummy": 1,
-      "low_stock_flag": true
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 79,
+      "stock_dummy": 35,
+      "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-019",
       "product_name": "Nike Air Jordan 1 Mid (Contoh)",
-      "forecast_units_next_7d": 26,
-      "recent_30d_units": 110,
+      "forecast_units_next_7d": 32,
+      "recent_30d_units": 129,
       "stock_dummy": 50,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-020",
       "product_name": "Nike Air Max 97 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 106,
-      "stock_dummy": 25,
+      "forecast_units_next_7d": 22,
+      "recent_30d_units": 97,
+      "stock_dummy": 35,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-021",
       "product_name": "Nike Air Max SC (Contoh)",
-      "forecast_units_next_7d": 32,
-      "recent_30d_units": 138,
-      "stock_dummy": 0,
-      "low_stock_flag": true
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 86,
+      "stock_dummy": 18,
+      "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-022",
       "product_name": "Nike P-6000 (Contoh)",
-      "forecast_units_next_7d": 24,
-      "recent_30d_units": 99,
-      "stock_dummy": 1,
+      "forecast_units_next_7d": 26,
+      "recent_30d_units": 112,
+      "stock_dummy": 2,
       "low_stock_flag": true
     },
     {
       "product_id": "NK-DUMMY-023",
       "product_name": "Nike Air Max Pulse (Contoh)",
       "forecast_units_next_7d": 24,
-      "recent_30d_units": 105,
-      "stock_dummy": 18,
+      "recent_30d_units": 101,
+      "stock_dummy": 8,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-024",
       "product_name": "Nike Dunk High (Contoh)",
-      "forecast_units_next_7d": 29,
-      "recent_30d_units": 121,
+      "forecast_units_next_7d": 20,
+      "recent_30d_units": 90,
       "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-025",
       "product_name": "Nike Air Force 1 '07 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 104,
+      "forecast_units_next_7d": 19,
+      "recent_30d_units": 77,
       "stock_dummy": 8,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-026",
       "product_name": "Nike Air Max 90 (Contoh)",
-      "forecast_units_next_7d": 20,
-      "recent_30d_units": 79,
-      "stock_dummy": 35,
+      "forecast_units_next_7d": 19,
+      "recent_30d_units": 89,
+      "stock_dummy": 8,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-027",
       "product_name": "Nike Air Max 270 (Contoh)",
-      "forecast_units_next_7d": 31,
-      "recent_30d_units": 131,
+      "forecast_units_next_7d": 22,
+      "recent_30d_units": 89,
       "stock_dummy": 50,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-028",
       "product_name": "Nike Dunk Low (Contoh)",
-      "forecast_units_next_7d": 23,
-      "recent_30d_units": 95,
+      "forecast_units_next_7d": 20,
+      "recent_30d_units": 83,
       "stock_dummy": 4,
       "low_stock_flag": true
     },
     {
       "product_id": "NK-DUMMY-029",
       "product_name": "Nike Blazer Mid '77 (Contoh)",
-      "forecast_units_next_7d": 32,
-      "recent_30d_units": 137,
+      "forecast_units_next_7d": 24,
+      "recent_30d_units": 105,
       "stock_dummy": 4,
       "low_stock_flag": true
     },
     {
       "product_id": "NK-DUMMY-030",
       "product_name": "Nike Cortez (Contoh)",
-      "forecast_units_next_7d": 28,
-      "recent_30d_units": 116,
+      "forecast_units_next_7d": 18,
+      "recent_30d_units": 73,
       "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-031",
       "product_name": "Nike Air Jordan 1 Mid (Contoh)",
-      "forecast_units_next_7d": 36,
-      "recent_30d_units": 161,
-      "stock_dummy": 3,
-      "low_stock_flag": true
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 85,
+      "stock_dummy": 12,
+      "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-032",
       "product_name": "Nike Air Max 97 (Contoh)",
-      "forecast_units_next_7d": 27,
-      "recent_30d_units": 113,
+      "forecast_units_next_7d": 22,
+      "recent_30d_units": 83,
       "stock_dummy": 8,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-033",
       "product_name": "Nike Air Max SC (Contoh)",
-      "forecast_units_next_7d": 37,
-      "recent_30d_units": 167,
-      "stock_dummy": 12,
+      "forecast_units_next_7d": 31,
+      "recent_30d_units": 120,
+      "stock_dummy": 8,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-034",
       "product_name": "Nike P-6000 (Contoh)",
-      "forecast_units_next_7d": 28,
-      "recent_30d_units": 123,
+      "forecast_units_next_7d": 19,
+      "recent_30d_units": 73,
       "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-035",
       "product_name": "Nike Air Max Pulse (Contoh)",
-      "forecast_units_next_7d": 22,
-      "recent_30d_units": 91,
+      "forecast_units_next_7d": 16,
+      "recent_30d_units": 78,
       "stock_dummy": 35,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-036",
       "product_name": "Nike Dunk High (Contoh)",
-      "forecast_units_next_7d": 32,
-      "recent_30d_units": 137,
+      "forecast_units_next_7d": 19,
+      "recent_30d_units": 80,
       "stock_dummy": 3,
       "low_stock_flag": true
     },
     {
       "product_id": "NK-DUMMY-037",
       "product_name": "Nike Air Force 1 '07 (Contoh)",
-      "forecast_units_next_7d": 33,
-      "recent_30d_units": 147,
-      "stock_dummy": 25,
-      "low_stock_flag": false
+      "forecast_units_next_7d": 19,
+      "recent_30d_units": 75,
+      "stock_dummy": 5,
+      "low_stock_flag": true
     },
     {
       "product_id": "NK-DUMMY-038",
       "product_name": "Nike Air Max 90 (Contoh)",
-      "forecast_units_next_7d": 30,
-      "recent_30d_units": 130,
-      "stock_dummy": 0,
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 85,
+      "stock_dummy": 1,
       "low_stock_flag": true
     },
     {
       "product_id": "NK-DUMMY-039",
       "product_name": "Nike Air Max 270 (Contoh)",
-      "forecast_units_next_7d": 29,
-      "recent_30d_units": 127,
+      "forecast_units_next_7d": 23,
+      "recent_30d_units": 86,
       "stock_dummy": 3,
       "low_stock_flag": true
     },
     {
       "product_id": "NK-DUMMY-040",
       "product_name": "Nike Dunk Low (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 102,
-      "stock_dummy": 1,
+      "forecast_units_next_7d": 32,
+      "recent_30d_units": 119,
+      "stock_dummy": 3,
       "low_stock_flag": true
     },
     {
       "product_id": "NK-DUMMY-041",
       "product_name": "Nike Blazer Mid '77 (Contoh)",
-      "forecast_units_next_7d": 35,
-      "recent_30d_units": 156,
+      "forecast_units_next_7d": 34,
+      "recent_30d_units": 138,
       "stock_dummy": 25,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-042",
       "product_name": "Nike Cortez (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 106,
-      "stock_dummy": 25,
-      "low_stock_flag": false
+      "forecast_units_next_7d": 27,
+      "recent_30d_units": 119,
+      "stock_dummy": 0,
+      "low_stock_flag": true
     },
     {
       "product_id": "NK-DUMMY-043",
       "product_name": "Nike Air Jordan 1 Mid (Contoh)",
-      "forecast_units_next_7d": 24,
-      "recent_30d_units": 101,
+      "forecast_units_next_7d": 19,
+      "recent_30d_units": 77,
       "stock_dummy": 35,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-044",
       "product_name": "Nike Air Max 97 (Contoh)",
-      "forecast_units_next_7d": 36,
-      "recent_30d_units": 159,
+      "forecast_units_next_7d": 29,
+      "recent_30d_units": 117,
       "stock_dummy": 0,
       "low_stock_flag": true
     },
     {
       "product_id": "NK-DUMMY-045",
       "product_name": "Nike Air Max SC (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 102,
+      "forecast_units_next_7d": 30,
+      "recent_30d_units": 121,
       "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-046",
       "product_name": "Nike P-6000 (Contoh)",
-      "forecast_units_next_7d": 29,
-      "recent_30d_units": 125,
-      "stock_dummy": 3,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-047",
-      "product_name": "Nike Air Max Pulse (Contoh)",
-      "forecast_units_next_7d": 27,
-      "recent_30d_units": 115,
-      "stock_dummy": 12,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-048",
-      "product_name": "Nike Dunk High (Contoh)",
-      "forecast_units_next_7d": 36,
-      "recent_30d_units": 156,
-      "stock_dummy": 12,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-049",
-      "product_name": "Nike Pegasus 41 (Contoh)",
-      "forecast_units_next_7d": 30,
-      "recent_30d_units": 124,
-      "stock_dummy": 35,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-050",
-      "product_name": "Nike Pegasus 40 (Contoh)",
-      "forecast_units_next_7d": 29,
-      "recent_30d_units": 126,
-      "stock_dummy": 5,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-051",
-      "product_name": "Nike Vomero 17 (Contoh)",
-      "forecast_units_next_7d": 28,
-      "recent_30d_units": 118,
-      "stock_dummy": 8,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-052",
-      "product_name": "Nike Invincible 3 (Contoh)",
-      "forecast_units_next_7d": 28,
-      "recent_30d_units": 114,
-      "stock_dummy": 25,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-053",
-      "product_name": "Nike Structure 25 (Contoh)",
-      "forecast_units_next_7d": 23,
-      "recent_30d_units": 92,
-      "stock_dummy": 2,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-054",
-      "product_name": "Nike Winflo 11 (Contoh)",
-      "forecast_units_next_7d": 28,
-      "recent_30d_units": 118,
-      "stock_dummy": 60,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-055",
-      "product_name": "Nike React Infinity 4 (Contoh)",
-      "forecast_units_next_7d": 19,
-      "recent_30d_units": 72,
-      "stock_dummy": 8,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-056",
-      "product_name": "Nike Zoom Fly 5 (Contoh)",
-      "forecast_units_next_7d": 31,
-      "recent_30d_units": 135,
-      "stock_dummy": 1,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-057",
-      "product_name": "Nike Streakfly (Contoh)",
-      "forecast_units_next_7d": 29,
-      "recent_30d_units": 125,
-      "stock_dummy": 18,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-058",
-      "product_name": "Nike Alphafly 3 (Contoh)",
-      "forecast_units_next_7d": 26,
-      "recent_30d_units": 108,
-      "stock_dummy": 8,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-059",
-      "product_name": "Nike Pegasus 41 (Contoh)",
-      "forecast_units_next_7d": 34,
-      "recent_30d_units": 150,
-      "stock_dummy": 2,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-060",
-      "product_name": "Nike Pegasus 40 (Contoh)",
-      "forecast_units_next_7d": 24,
-      "recent_30d_units": 97,
-      "stock_dummy": 4,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-061",
-      "product_name": "Nike Vomero 17 (Contoh)",
-      "forecast_units_next_7d": 34,
-      "recent_30d_units": 149,
-      "stock_dummy": 12,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-062",
-      "product_name": "Nike Invincible 3 (Contoh)",
-      "forecast_units_next_7d": 28,
-      "recent_30d_units": 119,
-      "stock_dummy": 0,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-063",
-      "product_name": "Nike Structure 25 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 101,
-      "stock_dummy": 25,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-064",
-      "product_name": "Nike Winflo 11 (Contoh)",
-      "forecast_units_next_7d": 28,
-      "recent_30d_units": 117,
-      "stock_dummy": 18,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-065",
-      "product_name": "Nike React Infinity 4 (Contoh)",
-      "forecast_units_next_7d": 22,
-      "recent_30d_units": 91,
-      "stock_dummy": 18,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-066",
-      "product_name": "Nike Zoom Fly 5 (Contoh)",
-      "forecast_units_next_7d": 24,
-      "recent_30d_units": 98,
-      "stock_dummy": 1,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-067",
-      "product_name": "Nike Streakfly (Contoh)",
-      "forecast_units_next_7d": 30,
-      "recent_30d_units": 130,
-      "stock_dummy": 25,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-068",
-      "product_name": "Nike Alphafly 3 (Contoh)",
-      "forecast_units_next_7d": 22,
-      "recent_30d_units": 89,
-      "stock_dummy": 5,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-069",
-      "product_name": "Nike Pegasus 41 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 107,
-      "stock_dummy": 4,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-070",
-      "product_name": "Nike Pegasus 40 (Contoh)",
-      "forecast_units_next_7d": 32,
-      "recent_30d_units": 140,
-      "stock_dummy": 25,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-071",
-      "product_name": "Nike Vomero 17 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 100,
-      "stock_dummy": 0,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-072",
-      "product_name": "Nike Invincible 3 (Contoh)",
-      "forecast_units_next_7d": 27,
-      "recent_30d_units": 116,
-      "stock_dummy": 25,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-073",
-      "product_name": "Nike Structure 25 (Contoh)",
-      "forecast_units_next_7d": 26,
-      "recent_30d_units": 110,
-      "stock_dummy": 12,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-074",
-      "product_name": "Nike Winflo 11 (Contoh)",
-      "forecast_units_next_7d": 27,
-      "recent_30d_units": 117,
-      "stock_dummy": 35,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-075",
-      "product_name": "Nike React Infinity 4 (Contoh)",
-      "forecast_units_next_7d": 29,
-      "recent_30d_units": 121,
-      "stock_dummy": 25,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-076",
-      "product_name": "Nike Zoom Fly 5 (Contoh)",
-      "forecast_units_next_7d": 32,
-      "recent_30d_units": 134,
-      "stock_dummy": 35,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-077",
-      "product_name": "Nike Streakfly (Contoh)",
-      "forecast_units_next_7d": 33,
-      "recent_30d_units": 146,
-      "stock_dummy": 12,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-078",
-      "product_name": "Nike Alphafly 3 (Contoh)",
-      "forecast_units_next_7d": 24,
-      "recent_30d_units": 99,
-      "stock_dummy": 35,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-079",
-      "product_name": "Nike Pegasus Trail 5 (Contoh)",
-      "forecast_units_next_7d": 22,
-      "recent_30d_units": 92,
-      "stock_dummy": 18,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-080",
-      "product_name": "Nike Terra Kiger 10 (Contoh)",
-      "forecast_units_next_7d": 23,
-      "recent_30d_units": 95,
-      "stock_dummy": 8,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-081",
-      "product_name": "Nike Zegama 2 (Contoh)",
-      "forecast_units_next_7d": 19,
-      "recent_30d_units": 76,
-      "stock_dummy": 60,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-082",
-      "product_name": "Nike Wildhorse 9 (Contoh)",
-      "forecast_units_next_7d": 26,
-      "recent_30d_units": 111,
-      "stock_dummy": 5,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-083",
-      "product_name": "Nike Ultrafly (Contoh)",
-      "forecast_units_next_7d": 19,
-      "recent_30d_units": 77,
-      "stock_dummy": 18,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-084",
-      "product_name": "Nike Trail 4 (Contoh)",
-      "forecast_units_next_7d": 20,
-      "recent_30d_units": 82,
-      "stock_dummy": 25,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-085",
-      "product_name": "Nike Juniper Trail 3 (Contoh)",
-      "forecast_units_next_7d": 18,
-      "recent_30d_units": 69,
-      "stock_dummy": 35,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-086",
-      "product_name": "Nike Pegasus Trail 5 (Contoh)",
-      "forecast_units_next_7d": 24,
-      "recent_30d_units": 104,
-      "stock_dummy": 50,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-087",
-      "product_name": "Nike Terra Kiger 10 (Contoh)",
-      "forecast_units_next_7d": 19,
-      "recent_30d_units": 74,
-      "stock_dummy": 25,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-088",
-      "product_name": "Nike Zegama 2 (Contoh)",
       "forecast_units_next_7d": 25,
       "recent_30d_units": 106,
       "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
-      "product_id": "NK-DUMMY-089",
-      "product_name": "Nike Wildhorse 9 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 103,
-      "stock_dummy": 60,
+      "product_id": "NK-DUMMY-047",
+      "product_name": "Nike Air Max Pulse (Contoh)",
+      "forecast_units_next_7d": 18,
+      "recent_30d_units": 71,
+      "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
-      "product_id": "NK-DUMMY-090",
-      "product_name": "Nike Ultrafly (Contoh)",
+      "product_id": "NK-DUMMY-048",
+      "product_name": "Nike Dunk High (Contoh)",
+      "forecast_units_next_7d": 28,
+      "recent_30d_units": 133,
+      "stock_dummy": 18,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-049",
+      "product_name": "Nike Pegasus 41 (Contoh)",
       "forecast_units_next_7d": 19,
-      "recent_30d_units": 74,
-      "stock_dummy": 2,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-091",
-      "product_name": "Nike Trail 4 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 103,
-      "stock_dummy": 25,
+      "recent_30d_units": 70,
+      "stock_dummy": 8,
       "low_stock_flag": false
     },
     {
-      "product_id": "NK-DUMMY-092",
-      "product_name": "Nike Juniper Trail 3 (Contoh)",
-      "forecast_units_next_7d": 19,
-      "recent_30d_units": 74,
-      "stock_dummy": 25,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-093",
-      "product_name": "Nike Pegasus Trail 5 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 104,
-      "stock_dummy": 35,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-094",
-      "product_name": "Nike Terra Kiger 10 (Contoh)",
-      "forecast_units_next_7d": 20,
-      "recent_30d_units": 77,
+      "product_id": "NK-DUMMY-050",
+      "product_name": "Nike Pegasus 40 (Contoh)",
+      "forecast_units_next_7d": 23,
+      "recent_30d_units": 94,
       "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
-      "product_id": "NK-DUMMY-095",
-      "product_name": "Nike Zegama 2 (Contoh)",
-      "forecast_units_next_7d": 27,
-      "recent_30d_units": 111,
-      "stock_dummy": 2,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-096",
-      "product_name": "Nike Wildhorse 9 (Contoh)",
-      "forecast_units_next_7d": 21,
-      "recent_30d_units": 83,
-      "stock_dummy": 5,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-097",
-      "product_name": "Nike Calm Slide (Contoh)",
-      "forecast_units_next_7d": 19,
-      "recent_30d_units": 77,
-      "stock_dummy": 5,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-098",
-      "product_name": "Nike Offcourt Slide (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 107,
-      "stock_dummy": 25,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-099",
-      "product_name": "Nike Victori One Slide (Contoh)",
+      "product_id": "NK-DUMMY-051",
+      "product_name": "Nike Vomero 17 (Contoh)",
       "forecast_units_next_7d": 20,
-      "recent_30d_units": 81,
-      "stock_dummy": 0,
-      "low_stock_flag": true
-    },
-    {
-      "product_id": "NK-DUMMY-100",
-      "product_name": "Nike Calm Mule (Contoh)",
-      "forecast_units_next_7d": 20,
-      "recent_30d_units": 77,
-      "stock_dummy": 35,
-      "low_stock_flag": false
-    },
-    {
-      "product_id": "NK-DUMMY-101",
-      "product_name": "Nike Calm Sandal (Contoh)",
-      "forecast_units_next_7d": 21,
       "recent_30d_units": 85,
       "stock_dummy": 25,
       "low_stock_flag": false
     },
     {
-      "product_id": "NK-DUMMY-102",
-      "product_name": "Nike Asuna 2 Slide (Contoh)",
+      "product_id": "NK-DUMMY-052",
+      "product_name": "Nike Invincible 3 (Contoh)",
+      "forecast_units_next_7d": 18,
+      "recent_30d_units": 74,
+      "stock_dummy": 8,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-053",
+      "product_name": "Nike Structure 25 (Contoh)",
+      "forecast_units_next_7d": 18,
+      "recent_30d_units": 68,
+      "stock_dummy": 12,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-054",
+      "product_name": "Nike Winflo 11 (Contoh)",
+      "forecast_units_next_7d": 23,
+      "recent_30d_units": 98,
+      "stock_dummy": 2,
+      "low_stock_flag": true
+    },
+    {
+      "product_id": "NK-DUMMY-055",
+      "product_name": "Nike React Infinity 4 (Contoh)",
+      "forecast_units_next_7d": 25,
+      "recent_30d_units": 117,
+      "stock_dummy": 1,
+      "low_stock_flag": true
+    },
+    {
+      "product_id": "NK-DUMMY-056",
+      "product_name": "Nike Zoom Fly 5 (Contoh)",
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 72,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-057",
+      "product_name": "Nike Streakfly (Contoh)",
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 88,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-058",
+      "product_name": "Nike Alphafly 3 (Contoh)",
+      "forecast_units_next_7d": 26,
+      "recent_30d_units": 114,
+      "stock_dummy": 3,
+      "low_stock_flag": true
+    },
+    {
+      "product_id": "NK-DUMMY-059",
+      "product_name": "Nike Pegasus 41 (Contoh)",
+      "forecast_units_next_7d": 26,
+      "recent_30d_units": 101,
+      "stock_dummy": 35,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-060",
+      "product_name": "Nike Pegasus 40 (Contoh)",
+      "forecast_units_next_7d": 24,
+      "recent_30d_units": 102,
+      "stock_dummy": 12,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-061",
+      "product_name": "Nike Vomero 17 (Contoh)",
+      "forecast_units_next_7d": 18,
+      "recent_30d_units": 72,
+      "stock_dummy": 8,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-062",
+      "product_name": "Nike Invincible 3 (Contoh)",
+      "forecast_units_next_7d": 22,
+      "recent_30d_units": 92,
+      "stock_dummy": 5,
+      "low_stock_flag": true
+    },
+    {
+      "product_id": "NK-DUMMY-063",
+      "product_name": "Nike Structure 25 (Contoh)",
+      "forecast_units_next_7d": 16,
+      "recent_30d_units": 68,
+      "stock_dummy": 35,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-064",
+      "product_name": "Nike Winflo 11 (Contoh)",
+      "forecast_units_next_7d": 18,
+      "recent_30d_units": 73,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-065",
+      "product_name": "Nike React Infinity 4 (Contoh)",
+      "forecast_units_next_7d": 26,
+      "recent_30d_units": 106,
+      "stock_dummy": 12,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-066",
+      "product_name": "Nike Zoom Fly 5 (Contoh)",
+      "forecast_units_next_7d": 28,
+      "recent_30d_units": 106,
+      "stock_dummy": 35,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-067",
+      "product_name": "Nike Streakfly (Contoh)",
+      "forecast_units_next_7d": 22,
+      "recent_30d_units": 89,
+      "stock_dummy": 8,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-068",
+      "product_name": "Nike Alphafly 3 (Contoh)",
+      "forecast_units_next_7d": 22,
+      "recent_30d_units": 93,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-069",
+      "product_name": "Nike Pegasus 41 (Contoh)",
+      "forecast_units_next_7d": 25,
+      "recent_30d_units": 106,
+      "stock_dummy": 5,
+      "low_stock_flag": true
+    },
+    {
+      "product_id": "NK-DUMMY-070",
+      "product_name": "Nike Pegasus 40 (Contoh)",
+      "forecast_units_next_7d": 18,
+      "recent_30d_units": 67,
+      "stock_dummy": 18,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-071",
+      "product_name": "Nike Vomero 17 (Contoh)",
+      "forecast_units_next_7d": 16,
+      "recent_30d_units": 62,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-072",
+      "product_name": "Nike Invincible 3 (Contoh)",
       "forecast_units_next_7d": 20,
       "recent_30d_units": 82,
+      "stock_dummy": 18,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-073",
+      "product_name": "Nike Structure 25 (Contoh)",
+      "forecast_units_next_7d": 18,
+      "recent_30d_units": 74,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-074",
+      "product_name": "Nike Winflo 11 (Contoh)",
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 94,
+      "stock_dummy": 12,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-075",
+      "product_name": "Nike React Infinity 4 (Contoh)",
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 89,
       "stock_dummy": 35,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-076",
+      "product_name": "Nike Zoom Fly 5 (Contoh)",
+      "forecast_units_next_7d": 25,
+      "recent_30d_units": 113,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-077",
+      "product_name": "Nike Streakfly (Contoh)",
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 67,
+      "stock_dummy": 35,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-078",
+      "product_name": "Nike Alphafly 3 (Contoh)",
+      "forecast_units_next_7d": 19,
+      "recent_30d_units": 75,
+      "stock_dummy": 12,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-079",
+      "product_name": "Nike Pegasus Trail 5 (Contoh)",
+      "forecast_units_next_7d": 15,
+      "recent_30d_units": 56,
+      "stock_dummy": 0,
+      "low_stock_flag": true
+    },
+    {
+      "product_id": "NK-DUMMY-080",
+      "product_name": "Nike Terra Kiger 10 (Contoh)",
+      "forecast_units_next_7d": 14,
+      "recent_30d_units": 55,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-081",
+      "product_name": "Nike Zegama 2 (Contoh)",
+      "forecast_units_next_7d": 15,
+      "recent_30d_units": 62,
+      "stock_dummy": 18,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-082",
+      "product_name": "Nike Wildhorse 9 (Contoh)",
+      "forecast_units_next_7d": 15,
+      "recent_30d_units": 69,
+      "stock_dummy": 12,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-083",
+      "product_name": "Nike Ultrafly (Contoh)",
+      "forecast_units_next_7d": 16,
+      "recent_30d_units": 53,
+      "stock_dummy": 50,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-084",
+      "product_name": "Nike Trail 4 (Contoh)",
+      "forecast_units_next_7d": 14,
+      "recent_30d_units": 63,
+      "stock_dummy": 18,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-085",
+      "product_name": "Nike Juniper Trail 3 (Contoh)",
+      "forecast_units_next_7d": 14,
+      "recent_30d_units": 73,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-086",
+      "product_name": "Nike Pegasus Trail 5 (Contoh)",
+      "forecast_units_next_7d": 16,
+      "recent_30d_units": 71,
+      "stock_dummy": 35,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-087",
+      "product_name": "Nike Terra Kiger 10 (Contoh)",
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 69,
+      "stock_dummy": 50,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-088",
+      "product_name": "Nike Zegama 2 (Contoh)",
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 74,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-089",
+      "product_name": "Nike Wildhorse 9 (Contoh)",
+      "forecast_units_next_7d": 19,
+      "recent_30d_units": 78,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-090",
+      "product_name": "Nike Ultrafly (Contoh)",
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 66,
+      "stock_dummy": 60,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-091",
+      "product_name": "Nike Trail 4 (Contoh)",
+      "forecast_units_next_7d": 12,
+      "recent_30d_units": 57,
+      "stock_dummy": 2,
+      "low_stock_flag": true
+    },
+    {
+      "product_id": "NK-DUMMY-092",
+      "product_name": "Nike Juniper Trail 3 (Contoh)",
+      "forecast_units_next_7d": 16,
+      "recent_30d_units": 66,
+      "stock_dummy": 18,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-093",
+      "product_name": "Nike Pegasus Trail 5 (Contoh)",
+      "forecast_units_next_7d": 15,
+      "recent_30d_units": 67,
+      "stock_dummy": 25,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-094",
+      "product_name": "Nike Terra Kiger 10 (Contoh)",
+      "forecast_units_next_7d": 15,
+      "recent_30d_units": 56,
+      "stock_dummy": 35,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-095",
+      "product_name": "Nike Zegama 2 (Contoh)",
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 70,
+      "stock_dummy": 12,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-096",
+      "product_name": "Nike Wildhorse 9 (Contoh)",
+      "forecast_units_next_7d": 16,
+      "recent_30d_units": 69,
+      "stock_dummy": 2,
+      "low_stock_flag": true
+    },
+    {
+      "product_id": "NK-DUMMY-097",
+      "product_name": "Nike Calm Slide (Contoh)",
+      "forecast_units_next_7d": 14,
+      "recent_30d_units": 67,
+      "stock_dummy": 50,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-098",
+      "product_name": "Nike Offcourt Slide (Contoh)",
+      "forecast_units_next_7d": 20,
+      "recent_30d_units": 89,
+      "stock_dummy": 18,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-099",
+      "product_name": "Nike Victori One Slide (Contoh)",
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 74,
+      "stock_dummy": 8,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-100",
+      "product_name": "Nike Calm Mule (Contoh)",
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 73,
+      "stock_dummy": 18,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-101",
+      "product_name": "Nike Calm Sandal (Contoh)",
+      "forecast_units_next_7d": 13,
+      "recent_30d_units": 58,
+      "stock_dummy": 60,
+      "low_stock_flag": false
+    },
+    {
+      "product_id": "NK-DUMMY-102",
+      "product_name": "Nike Asuna 2 Slide (Contoh)",
+      "forecast_units_next_7d": 15,
+      "recent_30d_units": 64,
+      "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-103",
       "product_name": "Nike Calm Slide (Contoh)",
-      "forecast_units_next_7d": 27,
-      "recent_30d_units": 115,
-      "stock_dummy": 18,
+      "forecast_units_next_7d": 16,
+      "recent_30d_units": 67,
+      "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-104",
       "product_name": "Nike Offcourt Slide (Contoh)",
-      "forecast_units_next_7d": 22,
-      "recent_30d_units": 91,
-      "stock_dummy": 50,
+      "forecast_units_next_7d": 19,
+      "recent_30d_units": 69,
+      "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-105",
       "product_name": "Nike Victori One Slide (Contoh)",
-      "forecast_units_next_7d": 30,
-      "recent_30d_units": 130,
-      "stock_dummy": 12,
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 91,
+      "stock_dummy": 50,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-106",
       "product_name": "Nike Calm Mule (Contoh)",
-      "forecast_units_next_7d": 21,
-      "recent_30d_units": 86,
-      "stock_dummy": 35,
+      "forecast_units_next_7d": 20,
+      "recent_30d_units": 92,
+      "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-107",
       "product_name": "Nike Calm Sandal (Contoh)",
-      "forecast_units_next_7d": 22,
-      "recent_30d_units": 90,
-      "stock_dummy": 8,
+      "forecast_units_next_7d": 16,
+      "recent_30d_units": 65,
+      "stock_dummy": 50,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-108",
       "product_name": "Nike Asuna 2 Slide (Contoh)",
-      "forecast_units_next_7d": 32,
-      "recent_30d_units": 137,
-      "stock_dummy": 35,
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 84,
+      "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-109",
       "product_name": "Nike G.T. Cut 3 (Contoh)",
-      "forecast_units_next_7d": 21,
-      "recent_30d_units": 83,
-      "stock_dummy": 60,
+      "forecast_units_next_7d": 24,
+      "recent_30d_units": 103,
+      "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-110",
       "product_name": "Nike Ja 3 (Contoh)",
-      "forecast_units_next_7d": 28,
-      "recent_30d_units": 116,
-      "stock_dummy": 35,
+      "forecast_units_next_7d": 20,
+      "recent_30d_units": 70,
+      "stock_dummy": 60,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-111",
       "product_name": "Nike Sabrina 3 (Contoh)",
-      "forecast_units_next_7d": 19,
-      "recent_30d_units": 72,
-      "stock_dummy": 2,
-      "low_stock_flag": true
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 56,
+      "stock_dummy": 35,
+      "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-112",
       "product_name": "Nike LeBron 22 (Contoh)",
-      "forecast_units_next_7d": 25,
-      "recent_30d_units": 100,
+      "forecast_units_next_7d": 21,
+      "recent_30d_units": 92,
       "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-113",
       "product_name": "Nike KD 17 (Contoh)",
-      "forecast_units_next_7d": 19,
-      "recent_30d_units": 70,
-      "stock_dummy": 25,
+      "forecast_units_next_7d": 22,
+      "recent_30d_units": 82,
+      "stock_dummy": 50,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-114",
       "product_name": "Nike Book 1 (Contoh)",
-      "forecast_units_next_7d": 24,
-      "recent_30d_units": 101,
-      "stock_dummy": 1,
-      "low_stock_flag": true
+      "forecast_units_next_7d": 20,
+      "recent_30d_units": 81,
+      "stock_dummy": 25,
+      "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-115",
       "product_name": "Nike Metcon 9 (Contoh)",
-      "forecast_units_next_7d": 20,
-      "recent_30d_units": 80,
-      "stock_dummy": 12,
+      "forecast_units_next_7d": 17,
+      "recent_30d_units": 50,
+      "stock_dummy": 8,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-116",
       "product_name": "Nike Free Metcon 6 (Contoh)",
-      "forecast_units_next_7d": 18,
-      "recent_30d_units": 71,
+      "forecast_units_next_7d": 16,
+      "recent_30d_units": 43,
       "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-117",
       "product_name": "Nike SuperRep Go 3 (Contoh)",
-      "forecast_units_next_7d": 20,
-      "recent_30d_units": 82,
-      "stock_dummy": 35,
+      "forecast_units_next_7d": 15,
+      "recent_30d_units": 53,
+      "stock_dummy": 12,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-118",
       "product_name": "Nike Zoom Metcon (Contoh)",
-      "forecast_units_next_7d": 22,
-      "recent_30d_units": 90,
-      "stock_dummy": 12,
+      "forecast_units_next_7d": 18,
+      "recent_30d_units": 65,
+      "stock_dummy": 35,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-119",
       "product_name": "Nike MC Trainer 3 (Contoh)",
-      "forecast_units_next_7d": 19,
-      "recent_30d_units": 75,
+      "forecast_units_next_7d": 14,
+      "recent_30d_units": 62,
       "stock_dummy": 18,
       "low_stock_flag": false
     },
     {
       "product_id": "NK-DUMMY-120",
       "product_name": "Nike Flex Experience 12 (Contoh)",
-      "forecast_units_next_7d": 24,
-      "recent_30d_units": 102,
-      "stock_dummy": 35,
-      "low_stock_flag": false
+      "forecast_units_next_7d": 15,
+      "recent_30d_units": 58,
+      "stock_dummy": 3,
+      "low_stock_flag": true
     }
   ],
   "limitation": "Dummy data only: sales were generated independently of stock, so forecasts cannot be used for real restock decisions. Short 7-day horizon on 180 days of dummy history; the dummy series is noisy, so even the best model only slightly beats the naive baseline. Not a production recommendation; retrain and re-compare on owner-decided real data before any use."

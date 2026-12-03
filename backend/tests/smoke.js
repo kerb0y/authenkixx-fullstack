@@ -84,8 +84,8 @@ async function main() {
       );
       check(
         "GET /api/v1/insights data_science totals match dummy outputs",
-        insights.data_science.business_summary.total_units_sold_dummy === 82526 &&
-          insights.data_science.business_summary.total_revenue_dummy_idr === 186375340000
+        insights.data_science.business_summary.total_units_sold_dummy === 62518 &&
+          insights.data_science.business_summary.total_revenue_dummy_idr === 140430805000
       );
     } else {
       check(

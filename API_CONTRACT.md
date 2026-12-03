@@ -43,7 +43,7 @@ Base URL: `/api/v1/`
 | GET | `/insights` | - | `{ total_products, total_stock, low_stock_count, low_stock_products[], by_availability, data_label: "dummy", data_science, data_science_note }` (Phase 1: see Insights shape below) |
 | POST | `/ai/chat` | `{ message: string (1-500 chars) }` | Gen AI ChatResponse, wrapped, plus `history_id` |
 | GET | `/ai/history` | - | Chat history entries `{ message, intent, route, answer, created_at }` |
-| GET | `/export/csv?channel=` | query param (optional: `Shopee`, `Tokopedia`, `Instagram`, `Facebook`, `Carousell`) | CSV file download: stock and price per channel from the master inventory. Columns: `product_id, sku, product_name, price_idr, stock, channel, data_label`. One row per product per channel label it carries; without `?channel` all products are exported. Unknown channel returns 400. Manual Seller Centre upload only: no automatic sync, no seller credentials, no scraping. |
+| GET | `/export/csv?channel=` | query param (optional: `Shopee`, `Tokopedia`, `Carousell`) | CSV file download: stock and price per channel from the master inventory. Columns: `product_id, sku, product_name, price_idr, stock, channel, data_label`. One row per product per channel label it carries; without `?channel` all products are exported. Unknown channel returns 400. Manual Seller Centre upload only: no automatic sync, no seller credentials, no scraping. |
 
 Product shape:
 ```json
@@ -53,7 +53,7 @@ Product shape:
   "price": 1401000,
   "stock": 25,
   "availability": "tersedia",
-  "channels": ["Facebook", "Instagram"],
+  "channels": ["Shopee", "Carousell"],
   "data_label": "dummy"
 }
 ```
@@ -86,8 +86,8 @@ from files (not a live Data Science API):
   ```json
   {
     "data_science": {
-      "business_summary": { "data_label": "dummy", "rows": 86400, "total_units_sold_dummy": 82526, "total_revenue_dummy_idr": 186375340000, "units_by_channel_dummy": {}, "units_by_product_dummy": {}, "low_stock_rows_dummy": 21600, "final_stock_dummy": {} },
-      "baseline_model": { "data_label": "dummy", "accuracy": 0.75, "macro_f1": 0.4286, "train_rows": 96, "test_rows": 24 },
+      "business_summary": { "data_label": "dummy", "rows": 64800, "total_units_sold_dummy": 62518, "total_revenue_dummy_idr": 140430805000, "units_by_channel_dummy": {}, "units_by_product_dummy": {}, "low_stock_rows_dummy": 10260, "final_stock_dummy": {} },
+      "baseline_model": { "data_label": "dummy", "accuracy": 0.8333, "macro_f1": 0.4545, "train_rows": 96, "test_rows": 24 },
       "forecast_model": { "data_label": "dummy", "task": "7-day unit forecast per product (dummy)", "horizon_days": 7, "split": "...", "models": [{ "name": "...", "mae": 0, "rmse": 0, "r2": 0, "notes": "..." }], "selected_model": "...", "baseline_comparison": "...", "forecast": [{ "product_id": "NK-DUMMY-001", "product_name": "...", "forecast_units_next_7d": 0, "recent_30d_units": 0, "stock_dummy": 0, "low_stock_flag": false }], "limitation": "..." },
       "source_dir": "<DS outputs directory actually used>",
       "data_label": "dummy"
@@ -196,7 +196,7 @@ SentimentResponse:
 
 ## Out of scope (all repos)
 
-Automatic two-way sync to Instagram, Facebook, Carousell, or Shopee;
+Automatic two-way sync to Shopee, Tokopedia, or Carousell;
 orders, payments, shipping, promotions, customer data, price
 recommendations, stock forecasting as a production feature, and any
 real UMKM data until the owner decides to use it. There is no

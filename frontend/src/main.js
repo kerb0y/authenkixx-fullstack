@@ -55,8 +55,7 @@ async function renderList() {
       <span class="text-sm font-semibold">Export CSV (upload manual):</span>
       <select id="export-channel" class="border rounded px-2 py-1 text-sm">
         <option value="">Semua channel</option>
-        <option>Shopee</option><option>Tokopedia</option>
-        <option>Instagram</option><option>Facebook</option><option>Carousell</option>
+        <option>Shopee</option><option>Tokopedia</option><option>Carousell</option>
       </select>
       <button id="export-csv" class="bg-slate-900 text-white px-3 py-1 rounded text-sm">Export CSV</button>
       <span class="text-xs text-slate-500">File CSV stok dan harga dari data induk, untuk di-upload manual oleh owner di Seller Centre (bukan sinkronisasi otomatis). Periksa kolom di Seller Centre sebelum mass upload pertama.</span>
@@ -80,7 +79,17 @@ async function renderList() {
       btn.addEventListener("click", () => renderDetail(btn.dataset.detail));
     });
   } catch {
-    setStatus(status, "error", "Gagal memuat produk. Pastikan backend berjalan di port 3001.");
+    // The old message said "pastikan backend berjalan di port 3001",
+    // which is only true when running locally. On the live site the
+    // backend is a free-tier container that sleeps when idle, so the
+    // honest fix is: check the connection, wait a moment if it is
+    // waking up, then retry.
+    setStatus(status, "error", "Gagal memuat produk. Backend tidak bisa dihubungi. Kalau jalan lokal, pastikan backend berjalan; kalau di situs live, backend mungkin sedang tidur, tunggu sebentar lalu coba lagi.");
+    const retry = document.createElement("button");
+    retry.textContent = "Coba lagi";
+    retry.className = "mt-2 bg-slate-900 text-white px-3 py-1 rounded text-sm";
+    retry.addEventListener("click", () => renderList());
+    status.appendChild(retry);
   }
 }
 

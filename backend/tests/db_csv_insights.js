@@ -8,7 +8,7 @@ DS outputs folder under /tmp, both deleted at the end, so it never
 touches the dev database (backend/data/inventory.db) or the real
 data-science repo. The DS folder is built from the real sibling
 business_summary.json / baseline_model.json when they exist (so the
-totals 82526 / 186375340000 are checked), plus a TEMPORARY sample
+totals 62518 / 140430805000 are checked), plus a TEMPORARY sample
 forecast_model.json written by this test only, following the agreed
 contract schema. Final integration against the real forecast file
 written by the data-science repo is the coordinator's job.
@@ -35,18 +35,18 @@ fs.mkdirSync(TEST_DS_DIR, { recursive: true });
 const REAL_DS = path.join(__dirname, "..", "..", "authenkixx-data-science", "outputs");
 const FALLBACK_SUMMARY = {
   data_label: "dummy",
-  rows: 86400,
-  total_units_sold_dummy: 82526,
-  total_revenue_dummy_idr: 186375340000,
-  units_by_channel_dummy: { Instagram: 23254, Facebook: 21288, Shopee: 20425, Carousell: 17559 },
+  rows: 64800,
+  total_units_sold_dummy: 62518,
+  total_revenue_dummy_idr: 140430805000,
+  units_by_channel_dummy: { Shopee: 23196, Tokopedia: 21562, Carousell: 17760 },
   units_by_product_dummy: {},
-  low_stock_rows_dummy: 21600,
+  low_stock_rows_dummy: 10260,
   final_stock_dummy: {},
 };
 const FALLBACK_BASELINE = {
   data_label: "dummy",
-  accuracy: 0.75,
-  macro_f1: 0.4286,
+  accuracy: 0.8333,
+  macro_f1: 0.4545,
   train_rows: 96,
   test_rows: 24,
   split: "train/test 80/20 by time (dummy)",
@@ -119,8 +119,8 @@ async function main() {
     // --- Seed + read (database, not JSON) ---------------------------
     let r = await req(base, "GET", "/api/v1/insights");
     check("insights: seed has 120 products", r.json.data.total_products === 120, `got ${r.json.data.total_products}`);
-    check("insights: seed total stock is 2302", r.json.data.total_stock === 2302, `got ${r.json.data.total_stock}`);
-    check("insights: low_stock_count is 30", r.json.data.low_stock_count === 30, `got ${r.json.data.low_stock_count}`);
+    check("insights: seed total stock is 2433", r.json.data.total_stock === 2433, `got ${r.json.data.total_stock}`);
+    check("insights: low_stock_count is 19", r.json.data.low_stock_count === 19, `got ${r.json.data.low_stock_count}`);
 
     r = await req(base, "GET", "/api/v1/products/NK-DUMMY-001");
     check(
@@ -176,7 +176,7 @@ async function main() {
       allLines[0] === "product_id,sku,product_name,price_idr,stock,channel,data_label",
       `got ${allLines[0]}`
     );
-    check("CSV all: 340 lines (339 product-channel rows + header)", allLines.length === 340, `got ${allLines.length}`);
+    check("CSV all: 307 lines (306 product-channel rows + header)", allLines.length === 307, `got ${allLines.length}`);
     check(
       "CSV all: every row labelled dummy, NK-DUMMY-001 row present with stock 33",
       allLines.slice(1).every((l) => l.endsWith(",dummy")) &&
@@ -191,22 +191,23 @@ async function main() {
 
     r = await req(base, "GET", "/api/v1/export/csv?channel=Shopee");
     const shopeeLines = r.text.trim().split("\r\n");
-    check("CSV Shopee: 86 lines (85 rows + header)", shopeeLines.length === 86, `got ${shopeeLines.length}`);
+    check("CSV Shopee: 104 lines (103 rows + header)", shopeeLines.length === 104, `got ${shopeeLines.length}`);
     check(
       "CSV Shopee: every row channel is Shopee",
       shopeeLines.slice(1).every((l) => l.split(",")[5] === "Shopee"),
       "non-Shopee row found"
     );
 
-    // No seed product carries the Tokopedia label (seed channels are
-    // Instagram/Facebook/Carousell/Shopee only), so a Tokopedia export
-    // is correctly header-only until the owner labels products with it.
+    // 98 seed products carry the Tokopedia label (seed channels are
+    // Shopee/Tokopedia/Carousell only), so a Tokopedia export lists
+    // those 98 rows plus the header.
     r = await req(base, "GET", "/api/v1/export/csv?channel=Tokopedia");
     const tokopediaLines = r.text.trim().split("\r\n");
     check(
-      "CSV Tokopedia: 200, header-only (no seed product labelled Tokopedia)",
-      r.status === 200 && tokopediaLines.length === 1 &&
-        tokopediaLines[0] === "product_id,sku,product_name,price_idr,stock,channel,data_label",
+      "CSV Tokopedia: 99 lines (98 rows + header), every row channel Tokopedia",
+      r.status === 200 && tokopediaLines.length === 99 &&
+        tokopediaLines[0] === "product_id,sku,product_name,price_idr,stock,channel,data_label" &&
+        tokopediaLines.slice(1).every((l) => l.split(",")[5] === "Tokopedia"),
       `got ${tokopediaLines.length} lines`
     );
 
@@ -218,9 +219,9 @@ async function main() {
     const d = r.json.data;
     check("insights: data_science present and labelled dummy", d.data_science !== null && d.data_science.data_label === "dummy");
     check(
-      "insights: DS totals match dummy outputs (82526 / 186375340000)",
-      d.data_science.business_summary.total_units_sold_dummy === 82526 &&
-        d.data_science.business_summary.total_revenue_dummy_idr === 186375340000
+      "insights: DS totals match dummy outputs (62518 / 140430805000)",
+      d.data_science.business_summary.total_units_sold_dummy === 62518 &&
+        d.data_science.business_summary.total_revenue_dummy_idr === 140430805000
     );
     check(
       "insights: forecast_model present, selected_model is linear_trend",
@@ -267,13 +268,13 @@ async function main() {
     } = require("../src/ds_outputs");
     const bundled = loadDsOutputs(BUNDLED_DS_OUTPUTS_DIR);
     check(
-      "insights: bundled DS snapshot loads (Ridge forecast, 120 products)",
+      "insights: bundled DS snapshot loads (HistGradientBoosting forecast, 120 products)",
       bundled.available === true &&
         bundled.forecast_model !== null &&
-        bundled.forecast_model.selected_model === "Ridge" &&
+        bundled.forecast_model.selected_model === "HistGradientBoosting" &&
         Array.isArray(bundled.forecast_model.forecast) &&
         bundled.forecast_model.forecast.length === 120 &&
-        bundled.business_summary.total_units_sold_dummy === 82526,
+        bundled.business_summary.total_units_sold_dummy === 62518,
       `available ${bundled.available}, selected ${bundled.forecast_model && bundled.forecast_model.selected_model}`
     );
     check(

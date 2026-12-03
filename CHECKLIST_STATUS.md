@@ -13,7 +13,7 @@ Use-case core that must stay true in the final version:
 - Centralized inventory for multichannel sales, one master record
   (product name, price, stock quantity, availability).
 - Main user is the shop owner only.
-- Instagram, Facebook, Carousell, and Shopee appear only as manual
+- Shopee, Tokopedia, and Carousell appear only as manual
   channel labels. There is no automatic two-way sync to those platforms.
 - No orders, payments, shipping, promotions, or customer data.
 
@@ -49,7 +49,7 @@ final result.
   in the web app now shows a Data Science Dashboard section
   (business summary, baseline metrics, low-stock list, forecast
   table). Verified against the real forecast_model.json from the
-  data-science repo (selected model Ridge, MAE 3.9856, 120 forecast
+  data-science repo (selected model HistGradientBoosting, MAE 3.625, 120 forecast
   rows); final integration sign-off stays with the coordinator
   because the data-science repo is worked on in parallel.
 - Perbaikan 3 Des 2026 (audit kekurangan): di Railway, folder
