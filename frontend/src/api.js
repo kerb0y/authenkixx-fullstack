@@ -103,6 +103,11 @@ export async function getInsights() {
   }
 }
 
+export async function importProductsCsv(csvText) {
+  const { data } = await api.post("/products/import", { csv: csvText });
+  return data.data;
+}
+
 // Download URL for the manual CSV export (GET /api/v1/export/csv).
 // The file is for MANUAL upload by the owner in Seller Centre; the
 // backend never syncs to any marketplace by itself.

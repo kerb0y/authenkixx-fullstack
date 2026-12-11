@@ -28,6 +28,7 @@ const {
   getStorageBackend,
 } = require("./src/storage");
 const { loadDsOutputs } = require("./src/ds_outputs");
+const { planCsvImport } = require("./src/csv_import");
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -36,6 +37,9 @@ const GENAI_SERVICE_URL =
 
 app.use(cors());
 app.use(express.json());
+// Bulk CSV import accepts the raw CSV text (text/csv or text/plain)
+// as well as JSON { csv: "..." } from the frontend file upload.
+app.use(express.text({ type: ["text/csv", "text/plain"], limit: "2mb" }));
 
 const ok = (res, data) => res.json({ status: "success", data });
 const fail = (res, status, message) =>
@@ -87,6 +91,60 @@ app.post("/api/v1/products", asyncHandler(async (req, res) => {
   data.products.push(product);
   await saveInventory(data);
   res.status(201).json({ status: "success", data: product });
+}));
+
+// --- Bulk CSV import (advisor note 5: do not type one by one) ------
+// POST /api/v1/products/import with the CSV text as the raw body
+// (text/csv) or as JSON { csv: "..." }. Columns match the export
+// format (product_id, sku, product_name, price_idr, stock, channel,
+// data_label), so an exported file can be re-imported; rows sharing
+// a product_id merge into one product with several channel labels.
+// Every row is validated (name, numeric price/stock, channel only
+// Shopee/Tokopedia/Carousell); invalid rows are skipped and reported
+// with their line number and reason instead of failing the import.
+// Imported products are labelled dummy like everything else here.
+// Known limitation: imported products land in this database, but
+// the Gen AI RAG reads its own static dummy_products.csv, so they do
+// not appear in AI chat answers yet.
+app.post("/api/v1/products/import", asyncHandler(async (req, res) => {
+  const csvText =
+    typeof req.body === "string"
+      ? req.body
+      : req.body && typeof req.body.csv === "string"
+        ? req.body.csv
+        : "";
+  if (!csvText.trim()) {
+    return fail(res, 400, "Isi CSV kosong. Kirim teks CSV sebagai body atau JSON { csv: \"...\" }.");
+  }
+  const data = await loadInventory();
+  let plan;
+  try {
+    plan = planCsvImport(csvText, data.products);
+  } catch (err) {
+    return fail(res, 400, err.message);
+  }
+  for (const product of plan.productsToCreate) {
+    data.products.push(product);
+    if (product.stock > 0) {
+      data.movements.push({
+        id: `MOV-${product.id}`,
+        product_id: product.id,
+        type: "in",
+        quantity: product.stock,
+        note: "Stok awal dari impor CSV (contoh)",
+        created_at: new Date().toISOString(),
+      });
+    }
+  }
+  if (plan.productsToCreate.length > 0) await saveInventory(data);
+  ok(res, {
+    imported_count: plan.productsToCreate.length,
+    imported_rows: plan.importedRows,
+    skipped_count: plan.errors.length,
+    imported_ids: plan.productsToCreate.map((p) => p.id),
+    errors: plan.errors,
+    data_label: "dummy",
+  });
 }));
 
 app.put("/api/v1/products/:id", asyncHandler(async (req, res) => {

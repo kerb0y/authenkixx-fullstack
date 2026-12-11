@@ -4,6 +4,7 @@ import {
   exportCsvUrl,
   getInsights,
   getProduct,
+  importProductsCsv,
   isStaticPages,
   listMovements,
   listProducts,
@@ -26,16 +27,47 @@ function setStatus(el, state, text) {
   el.innerHTML = `<p class="text-sm ${state === "error" ? "text-red-600" : "text-slate-500"}">${text}</p>`;
 }
 
+// Product names can now come from an uploaded CSV, so anything
+// user-supplied is escaped before it reaches innerHTML.
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  }[c]));
+}
+
+// In-web pop-up alert for low stock (advisor note 7, adapted: this
+// app is web-based, so the alert is a dismissible toast in the page
+// instead of a phone status-bar notification).
+let lowStockToastTimer = null;
+function showLowStockAlert(message) {
+  document.getElementById("low-stock-toast")?.remove();
+  if (lowStockToastTimer) clearTimeout(lowStockToastTimer);
+  const toast = document.createElement("div");
+  toast.id = "low-stock-toast";
+  toast.setAttribute("role", "alert");
+  toast.className = "fixed bottom-4 right-4 z-50 max-w-sm bg-amber-100 border border-amber-400 text-amber-900 rounded-lg shadow-lg px-4 py-3 flex items-start gap-3";
+  toast.innerHTML = `<p class="text-sm flex-1">${escapeHtml(message)}</p>
+    <button id="low-stock-toast-close" class="text-sm font-semibold shrink-0" aria-label="Tutup peringatan stok menipis">Tutup</button>`;
+  document.body.appendChild(toast);
+  const dismiss = () => {
+    toast.remove();
+    if (lowStockToastTimer) clearTimeout(lowStockToastTimer);
+    lowStockToastTimer = null;
+  };
+  document.getElementById("low-stock-toast-close").addEventListener("click", dismiss);
+  lowStockToastTimer = setTimeout(dismiss, 10000);
+}
+
 function productCard(p) {
   return `
     <article class="card">
-      <h3 class="font-semibold">${p.name}</h3>
-      <p class="text-sm text-slate-500">${p.id} - data contoh</p>
+      <h3 class="font-semibold">${escapeHtml(p.name)}</h3>
+      <p class="text-sm text-slate-500">${escapeHtml(p.id)} - data contoh</p>
       <p class="mt-2">Harga contoh: Rp ${p.price.toLocaleString("id-ID")}</p>
       <p>Stok: <strong>${p.stock}</strong></p>
-      <span class="inline-block mt-2 px-2 py-1 rounded text-xs badge-${p.availability}">${p.availability}</span>
-      <p class="text-sm mt-2">Kanal (label, bukan sinkronisasi): ${p.channels.join(", ")}</p>
-      <button data-detail="${p.id}" class="mt-3 bg-slate-900 text-white px-3 py-1 rounded text-sm">Lihat Detail</button>
+      <span class="inline-block mt-2 px-2 py-1 rounded text-xs badge-${escapeHtml(p.availability)}">${escapeHtml(p.availability)}</span>
+      <p class="text-sm mt-2">Kanal (label, bukan sinkronisasi): ${escapeHtml(p.channels.join(", "))}</p>
+      <button data-detail="${escapeHtml(p.id)}" class="mt-3 bg-slate-900 text-white px-3 py-1 rounded text-sm">Lihat Detail</button>
     </article>`;
 }
 
@@ -46,7 +78,7 @@ async function renderList() {
       <ol class="list-decimal ml-5 space-y-1 text-slate-600">
         <li>Lihat stok dan harga contoh tiap produk di kartu produk, lalu klik Lihat Detail untuk riwayat pergerakan stok.</li>
         <li>Ubah stok dari halaman detail produk, lalu simpan dan periksa baris statusnya (berhasil atau gagal).</li>
-        <li>Export CSV untuk di-upload manual oleh owner di Seller Centre; pilih channel dulu kalau hanya butuh satu channel.</li>
+        <li>Import CSV untuk menambah banyak produk contoh sekaligus, atau Export CSV untuk di-upload manual oleh owner di Seller Centre; pilih channel dulu kalau hanya butuh satu channel.</li>
         <li>Tanya soal produk, stok, atau harga di halaman Chat AI; jawaban memakai data contoh dan status Generative AI-nya tampil di bawah jawaban.</li>
         <li>Lihat ringkasan bisnis dan forecast 7 hari di halaman Insights.</li>
       </ol>
@@ -60,6 +92,13 @@ async function renderList() {
       <button id="export-csv" class="bg-slate-900 text-white px-3 py-1 rounded text-sm">Export CSV</button>
       <span class="text-xs text-slate-500">File CSV stok dan harga dari data induk, untuk di-upload manual oleh owner di Seller Centre (bukan sinkronisasi otomatis). Periksa kolom di Seller Centre sebelum mass upload pertama.</span>
     </div>
+    <div class="card mb-4 flex flex-wrap gap-2 items-center">
+      <span class="text-sm font-semibold">Import CSV (produk massal):</span>
+      <input id="import-file" type="file" accept=".csv,text/csv" class="text-sm" />
+      <button id="import-csv" class="bg-slate-900 text-white px-3 py-1 rounded text-sm">Import CSV</button>
+      <span class="text-xs text-slate-500">Format kolom sama dengan export: product_id, sku, product_name, price_idr, stock, channel, data_label. Baris tidak valid dilewati dan alasannya ditampilkan; produk hasil import tetap berlabel contoh.</span>
+      <div id="import-result" class="w-full"></div>
+    </div>
     <div id="status"></div><div id="grid" class="product-grid mt-4"></div>`;
   document.getElementById("export-csv").addEventListener("click", () => {
     if (isStaticPages()) {
@@ -69,6 +108,36 @@ async function renderList() {
     const channel = document.getElementById("export-channel").value;
     window.open(exportCsvUrl(channel), "_blank");
   });
+  document.getElementById("import-csv").addEventListener("click", async () => {
+    const resultBox = document.getElementById("import-result");
+    if (isStaticPages()) {
+      resultBox.innerHTML = `<p class="text-sm text-red-600">Import CSV butuh backend, jadi nonaktif di demo statis GitHub Pages.</p>`;
+      return;
+    }
+    const file = document.getElementById("import-file").files[0];
+    if (!file) {
+      resultBox.innerHTML = `<p class="text-sm text-red-600">Pilih file CSV dulu, lalu klik Import CSV.</p>`;
+      return;
+    }
+    resultBox.innerHTML = `<p class="text-sm text-slate-500">Mengimpor ${escapeHtml(file.name)}...</p>`;
+    try {
+      const result = await importProductsCsv(await file.text());
+      const firstErrors = (result.errors || []).slice(0, 5)
+        .map((e) => `<li>Baris ${e.row}: ${escapeHtml(e.reason)}</li>`)
+        .join("");
+      resultBox.innerHTML = `
+        <p class="text-sm">Import selesai: ${result.imported_count} produk contoh ditambahkan, ${result.skipped_count} baris dilewati.</p>
+        ${firstErrors ? `<ul class="text-sm text-red-600 list-disc ml-5 mt-1">${firstErrors}</ul>` : ""}`;
+      await loadProducts();
+    } catch (err) {
+      const msg = err.response?.data?.message || "Import CSV gagal. Periksa format file lalu coba lagi.";
+      resultBox.innerHTML = `<p class="text-sm text-red-600">Gagal: ${escapeHtml(msg)}</p>`;
+    }
+  });
+  await loadProducts();
+}
+
+async function loadProducts() {
   const status = document.getElementById("status");
   setStatus(status, "loading", "Memuat produk...");
   try {
@@ -78,6 +147,10 @@ async function renderList() {
     document.querySelectorAll("[data-detail]").forEach((btn) => {
       btn.addEventListener("click", () => renderDetail(btn.dataset.detail));
     });
+    const lowStock = products.filter((p) => p.stock <= 5);
+    if (lowStock.length > 0) {
+      showLowStockAlert(`Peringatan stok menipis: ${lowStock.length} produk contoh stoknya menipis atau habis (stok 5 atau kurang). Periksa daftar produk atau halaman Insights.`);
+    }
   } catch {
     // The old message said "pastikan backend berjalan di port 3001",
     // which is only true when running locally. On the live site the
@@ -137,6 +210,9 @@ async function renderStock() {
         note: form.get("note"),
       });
       setStatus(status, "success", `Berhasil. Stok baru ${result.product.name}: ${result.product.stock} (${result.product.availability}).`);
+      if (result.product.stock <= 5) {
+        showLowStockAlert(`Peringatan stok menipis: ${result.product.name} stoknya tinggal ${result.product.stock} (${result.product.availability}). Pertimbangkan restock data contoh ini.`);
+      }
     } catch (err) {
       const msg = err.response?.data?.message || "Gagal menyimpan update stok.";
       setStatus(status, "error", `Gagal: ${msg}${isStaticPages() ? " Di GitHub Pages, fitur ini nonaktif karena backend belum di-deploy." : ""}`);

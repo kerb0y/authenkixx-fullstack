@@ -319,6 +319,79 @@ async function main() {
     } finally {
       await new Promise((resolve) => server2.close(resolve));
     }
+
+    // --- Bulk CSV import (export format, advisor note 5) ------------
+    // Valid import: one product on two channel rows (the export
+    // shape) merges into one product, plus one row without an ID.
+    const validCsv = [
+      "product_id,sku,product_name,price_idr,stock,channel,data_label",
+      "IMP-TEST-001,IMP-TEST-001,Sepatu Impor Uji (Contoh),500000,10,Shopee,dummy",
+      "IMP-TEST-001,IMP-TEST-001,Sepatu Impor Uji (Contoh),500000,10,Tokopedia,dummy",
+      ",,Sepatu Impor Tanpa ID (Contoh),250000,2,Carousell,dummy",
+    ].join("\r\n");
+    r = await req(base, "POST", "/api/v1/products/import", { csv: validCsv });
+    check(
+      "CSV import valid: 2 products from 3 rows, 0 skipped",
+      r.status === 200 && r.json.data.imported_count === 2 &&
+        r.json.data.imported_rows === 3 && r.json.data.skipped_count === 0,
+      `status ${r.status}, got ${JSON.stringify(r.json && r.json.data)}`
+    );
+    r = await req(base, "GET", "/api/v1/products/IMP-TEST-001");
+    check(
+      "CSV import valid: channel rows merged, labelled dummy",
+      r.status === 200 &&
+        JSON.stringify(r.json.data.channels) === JSON.stringify(["Shopee", "Tokopedia"]) &&
+        r.json.data.availability === "tersedia" && r.json.data.data_label === "dummy",
+      `got ${JSON.stringify(r.json && r.json.data)}`
+    );
+
+    // Invalid rows are skipped with reasons; the valid row in the
+    // same file still imports. Covers empty name, negative price,
+    // non-numeric stock, unknown channel, and an existing ID.
+    const mixedCsv = [
+      "product_id,sku,product_name,price_idr,stock,channel,data_label",
+      "IMP-TEST-002,IMP-TEST-002,Sepatu Impor Valid (Contoh),300000,7,Shopee,dummy",
+      "IMP-TEST-003,IMP-TEST-003,,300000,7,Shopee,dummy",
+      "IMP-TEST-004,IMP-TEST-004,Sepatu Harga Negatif (Contoh),-5,7,Shopee,dummy",
+      "IMP-TEST-005,IMP-TEST-005,Sepatu Stok Huruf (Contoh),300000,banyak,Shopee,dummy",
+      "IMP-TEST-006,IMP-TEST-006,Sepatu Kanal Salah (Contoh),300000,7,Instagram,dummy",
+      "NK-DUMMY-001,NK-DUMMY-001,Sepatu Duplikat (Contoh),300000,7,Shopee,dummy",
+    ].join("\n");
+    r = await req(base, "POST", "/api/v1/products/import", { csv: mixedCsv });
+    const importErrors = (r.json.data && r.json.data.errors) || [];
+    check(
+      "CSV import mixed: 1 imported, 5 skipped with row reasons",
+      r.status === 200 && r.json.data.imported_count === 1 &&
+        r.json.data.skipped_count === 5 &&
+        importErrors.length === 5 &&
+        importErrors.every((e) => typeof e.row === "number" && e.reason.length > 0),
+      `status ${r.status}, got ${JSON.stringify(r.json && r.json.data)}`
+    );
+    check(
+      "CSV import channel validation: Instagram row skipped with channel reason",
+      importErrors.some((e) => e.row === 6 && e.reason.includes("channel tidak dikenal")),
+      `errors ${JSON.stringify(importErrors)}`
+    );
+    r = await req(base, "GET", "/api/v1/products/IMP-TEST-006");
+    check("CSV import: skipped product was not created (404)", r.status === 404, `status ${r.status}`);
+
+    // Raw text/csv body works too, and a missing required header
+    // or an empty body is a clear 400, never a crash.
+    const rawRes = await fetch(`${base}/api/v1/products/import`, {
+      method: "POST",
+      headers: { "Content-Type": "text/csv" },
+      body: "product_id,sku,product_name,price_idr,stock,channel,data_label\nIMP-TEST-007,IMP-TEST-007,Sepatu Impor Mentah (Contoh),150000,1,Shopee,dummy",
+    });
+    const rawJson = await rawRes.json();
+    check(
+      "CSV import raw text/csv body: 1 imported",
+      rawRes.status === 200 && rawJson.data.imported_count === 1,
+      `status ${rawRes.status}`
+    );
+    r = await req(base, "POST", "/api/v1/products/import", { csv: "foo,bar\n1,2" });
+    check("CSV import missing required header returns 400", r.status === 400, `status ${r.status}`);
+    r = await req(base, "POST", "/api/v1/products/import", { csv: "   " });
+    check("CSV import empty body returns 400", r.status === 400, `status ${r.status}`);
   } finally {
     await new Promise((resolve) => server.close(resolve));
     fs.rmSync(TEST_DS_DIR, { recursive: true, force: true });

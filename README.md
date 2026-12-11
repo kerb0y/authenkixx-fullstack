@@ -7,7 +7,7 @@ pemilik toko, belum ada login.
 
 ## Live (3 Desember 2026)
 
-- Web app: https://authenkixx-fullstack-5sb55vk19-adbintas-projects.vercel.app
+- Web app: https://authenkixx-fullstack.vercel.app
 - Backend API: https://authenkixx-backend-bfde1.containers.snapdeploy.app
 - Layanan Gen AI: https://authenkixx-gen-ai-bfde1.containers.snapdeploy.app
 - Database: Neon Postgres (gratis, tanpa kartu).
@@ -22,10 +22,13 @@ baru coba lagi.
 
 Aplikasi web buat mengelola inventory terpusat untuk penjualan
 multichannel. Pemilik toko melihat stok dan harga di satu tempat,
-mengubah stok, bertanya ke chat AI soal stok dan harga, melihat
-ringkasan bisnis, dan mengekspor CSV untuk di-upload manual di
-Seller Centre. Kanal yang dipakai: Shopee, Tokopedia, dan
-Carousell, hanya sebagai label, bukan sinkronisasi otomatis.
+mengubah stok, mengimpor banyak produk sekaligus lewat CSV,
+mengekspor CSV untuk di-upload manual di Seller Centre, bertanya
+ke chat AI soal stok dan harga, dan melihat ringkasan bisnis.
+Kalau ada produk yang stoknya menipis, aplikasi menampilkan
+peringatan pop-up di dalam web yang bisa ditutup. Kanal yang
+dipakai: Shopee, Tokopedia, dan Carousell, hanya sebagai label,
+bukan sinkronisasi otomatis.
 
 Halaman: daftar produk, detail produk (plus riwayat stok), update
 stok, chat AI, dan ringkasan bisnis dengan dashboard Data Science.
@@ -45,7 +48,7 @@ cd backend
 npm install
 npm start          # port 3001
 npm run smoke      # smoke test, 11/11 lolos
-npm test           # test DB + CSV + insights, 34/34 lolos
+npm test           # test DB + CSV + insights, 42/42 lolos
 ```
 
 - Express, rute API di bawah `/api/v1/` (produk, pergerakan stok,
@@ -79,6 +82,14 @@ npm test           # test DB + CSV + insights, 34/34 lolos
   `?channel`, semua produk diekspor satu baris per label channel
   yang dimilikinya (306 baris + header; Shopee 103, Tokopedia 98,
   Carousell 105). Channel yang tidak dikenal dibalas HTTP 400.
+- Import CSV: `POST /api/v1/products/import` menerima teks CSV
+  (body mentah `text/csv` atau JSON `{ csv }`) dengan kolom yang
+  sama persis dengan export, jadi file hasil export bisa diimpor
+  ulang; baris channel untuk produk yang sama digabung jadi satu
+  produk. Tiap baris divalidasi (nama, harga dan stok angka, channel
+  hanya Shopee, Tokopedia, atau Carousell); baris tidak valid
+  dilewati dan alasannya dikembalikan, baris valid tetap masuk.
+  Produk hasil import tetap berlabel contoh.
 
 ## Frontend
 
@@ -102,6 +113,11 @@ npm run build     # build produksi, lolos
   menjelaskan backend tidak bisa dihubungi dan tombol "Coba lagi".
   Di situs live, penyebab paling umum adalah backend yang sedang
   tidur (lihat catatan free tier di atas).
+- Halaman daftar produk punya tombol Import CSV (pilih file, lalu
+  import; hasilnya menampilkan jumlah produk yang masuk, baris yang
+  dilewati, dan alasan pertama) dan peringatan pop-up stok menipis
+  yang bisa ditutup, muncul saat daftar produk dimuat dan setelah
+  update stok membuat produk jadi menipis.
 
 ## Demo statis GitHub Pages
 
@@ -120,6 +136,9 @@ di sana karena butuh backend.
   Carousell; update kanal dilakukan manual lewat CSV.
 - Kontainer gratis bisa tidur dan chat pertama setelah idle bisa
   memakan waktu sekitar 46 detik.
+- Produk hasil import CSV masuk ke database backend, tetapi RAG
+  Gen AI membaca file statis `dummy_products.csv` miliknya sendiri,
+  jadi produk hasil import belum muncul di jawaban chat AI.
 
 Lihat `CHECKLIST_STATUS.md` untuk status tiap item checklist tech
 stack dan `API_CONTRACT.md` untuk kontrak API yang disepakati
