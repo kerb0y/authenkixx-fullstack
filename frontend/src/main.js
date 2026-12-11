@@ -537,11 +537,58 @@ async function renderInsights() {
 
 const pages = { list: renderList, stock: renderStock, chat: renderChat, insights: renderInsights };
 
-document.querySelectorAll(".nav-btn").forEach((btn) => {
+// Header navigation: the white pill indicator slides to whichever
+// menu item is active, so the highlight can never stay behind on
+// "Produk" while another page is on screen.
+const mainNav = document.getElementById("main-nav");
+const navButtons = [...document.querySelectorAll(".nav-btn")];
+const navIndicator = mainNav?.querySelector(".nav-indicator");
+
+function moveNavIndicator() {
+  const activeBtn = navButtons.find((btn) => btn.dataset.page === currentPage);
+  if (!mainNav || !navIndicator || !activeBtn) return;
+  navIndicator.style.width = `${activeBtn.offsetWidth}px`;
+  navIndicator.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+}
+
+function setActiveNav(page) {
+  currentPage = page;
+  navButtons.forEach((btn) => {
+    const isActive = btn.dataset.page === page;
+    btn.classList.toggle("is-active", isActive);
+    if (isActive) {
+      btn.setAttribute("aria-current", "page");
+    } else {
+      btn.removeAttribute("aria-current");
+    }
+  });
+  moveNavIndicator();
+}
+
+navButtons.forEach((btn) => {
   btn.addEventListener("click", () => {
-    currentPage = btn.dataset.page;
+    setActiveNav(btn.dataset.page);
     pages[currentPage]();
   });
 });
+
+// Place the indicator on the initial page without animating it in
+// from the corner, then keep it aligned when the header reflows
+// (narrow screens, font loading, window resize).
+if (mainNav) {
+  mainNav.classList.add("no-transition");
+  setActiveNav(currentPage);
+  requestAnimationFrame(() => {
+    moveNavIndicator();
+    requestAnimationFrame(() => mainNav.classList.remove("no-transition"));
+  });
+  window.addEventListener("load", moveNavIndicator);
+  document.fonts?.ready.then(moveNavIndicator);
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(moveNavIndicator).observe(mainNav);
+  } else {
+    window.addEventListener("resize", moveNavIndicator);
+  }
+}
 
 renderList();
