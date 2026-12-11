@@ -58,17 +58,149 @@ function showLowStockAlert(message) {
   lowStockToastTimer = setTimeout(dismiss, 10000);
 }
 
+const availabilityLabels = { tersedia: "Tersedia", menipis: "Menipis", habis: "Habis" };
+function availabilityLabel(value) {
+  return availabilityLabels[value] || value;
+}
+function availabilityBadgeClass(value) {
+  const known = availabilityLabels[value] ? value : "tersedia";
+  return `inline-block mt-2 px-2 py-1 rounded text-xs badge-${known}`;
+}
+
+// Products already loaded from the backend; search and filters work
+// on this list client-side, so typing does not refetch anything.
+let loadedProducts = [];
+
+// Stock editor used on the product card and the detail view, so the
+// owner never has to type a Product ID by hand. The input is
+// prefilled with the current stock; saving sends the difference to
+// the existing POST /products/:id/stock endpoint (type in/out plus
+// quantity), which recomputes availability on the backend.
+function stockEditorHtml(p) {
+  return `
+      <div class="mt-3 flex gap-2 items-end">
+        <label class="text-sm flex-1">Stok baru
+          <input data-stock-input type="number" min="0" step="1" value="${p.stock}" class="border rounded px-2 py-1 w-full mt-1" />
+        </label>
+        <button data-stock-save="${escapeHtml(p.id)}" class="bg-slate-900 text-white px-3 py-1 rounded text-sm shrink-0">Simpan Stok</button>
+      </div>
+      <div data-stock-status class="text-sm mt-2" aria-live="polite"></div>`;
+}
+
+async function handleStockSave({ product, input, statusEl, button, onSaved }) {
+  const showMessage = (className, text) => {
+    statusEl.className = `text-sm mt-2 ${className}`;
+    statusEl.textContent = text;
+  };
+  const raw = input.value.trim();
+  const newStock = Number(raw);
+  if (raw === "" || !Number.isInteger(newStock) || newStock < 0) {
+    showMessage("text-red-600", "Stok baru harus angka bulat 0 atau lebih.");
+    return;
+  }
+  if (isStaticPages()) {
+    showMessage("text-red-600", "Update stok butuh backend, jadi nonaktif di demo statis GitHub Pages.");
+    return;
+  }
+  if (newStock === product.stock) {
+    showMessage("text-slate-500", `Stok tidak berubah, masih ${product.stock}.`);
+    return;
+  }
+  const diff = newStock - product.stock;
+  const oldButtonText = button.textContent;
+  button.disabled = true;
+  button.textContent = "Menyimpan...";
+  showMessage("text-slate-500", "Menyimpan stok baru...");
+  try {
+    const result = await updateStock(product.id, {
+      type: diff > 0 ? "in" : "out",
+      quantity: Math.abs(diff),
+      note: "Penyesuaian stok dari aplikasi (data contoh)",
+    });
+    const updated = result.product;
+    Object.assign(product, updated);
+    const idx = loadedProducts.findIndex((item) => item.id === updated.id);
+    if (idx >= 0) loadedProducts[idx] = product;
+    input.value = updated.stock;
+    if (onSaved) onSaved(updated);
+    showMessage("text-green-700", `Berhasil. Stok ${updated.name} sekarang ${updated.stock} (${availabilityLabel(updated.availability)}).`);
+    if (updated.stock <= 5) {
+      showLowStockAlert(`Peringatan stok menipis: ${updated.name} stoknya tinggal ${updated.stock} (${updated.availability}). Pertimbangkan restock data contoh ini.`);
+    }
+  } catch (err) {
+    const msg = err.response?.data?.message || "Gagal menyimpan update stok.";
+    showMessage("text-red-600", `Gagal: ${msg}`);
+  } finally {
+    button.disabled = false;
+    button.textContent = oldButtonText;
+  }
+}
+
 function productCard(p) {
   return `
-    <article class="card">
+    <article class="card" data-product-card="${escapeHtml(p.id)}">
       <h3 class="font-semibold">${escapeHtml(p.name)}</h3>
-      <p class="text-sm text-slate-500">${escapeHtml(p.id)} - data contoh</p>
+      <p class="text-sm text-slate-500">SKU: ${escapeHtml(p.sku || p.id)} - data contoh</p>
       <p class="mt-2">Harga contoh: Rp ${p.price.toLocaleString("id-ID")}</p>
-      <p>Stok: <strong>${p.stock}</strong></p>
-      <span class="inline-block mt-2 px-2 py-1 rounded text-xs badge-${escapeHtml(p.availability)}">${escapeHtml(p.availability)}</span>
+      <p>Stok: <strong data-stock-value>${p.stock}</strong></p>
+      <span data-availability-badge class="${availabilityBadgeClass(p.availability)}">${escapeHtml(availabilityLabel(p.availability))}</span>
       <p class="text-sm mt-2">Kanal (label, bukan sinkronisasi): ${escapeHtml(p.channels.join(", "))}</p>
+      ${stockEditorHtml(p)}
       <button data-detail="${escapeHtml(p.id)}" class="mt-3 bg-slate-900 text-white px-3 py-1 rounded text-sm">Lihat Detail</button>
     </article>`;
+}
+
+// Search (name and SKU), channel filter, and availability filter
+// compose: a product must match all three to stay visible.
+function applyProductFilters() {
+  const grid = document.getElementById("grid");
+  if (!grid) return;
+  const query = (document.getElementById("filter-search")?.value || "").trim().toLowerCase();
+  const channel = document.getElementById("filter-channel")?.value || "";
+  const availability = document.getElementById("filter-availability")?.value || "";
+  const filtered = loadedProducts.filter((p) => {
+    const haystack = [p.name, p.id, p.sku].filter(Boolean).join(" ").toLowerCase();
+    return (
+      (!query || haystack.includes(query)) &&
+      (!channel || (p.channels || []).includes(channel)) &&
+      (!availability || p.availability === availability)
+    );
+  });
+  const countEl = document.getElementById("filter-count");
+  if (countEl) {
+    countEl.textContent = `Menampilkan ${filtered.length} dari ${loadedProducts.length} produk contoh.`;
+  }
+  if (filtered.length === 0) {
+    grid.innerHTML = `
+      <div class="card" style="grid-column: 1 / -1">
+        <p class="font-semibold">Tidak ada produk contoh yang cocok.</p>
+        <p class="text-sm text-slate-500 mt-1">Coba ubah kata kunci pencarian, atau pilih Semua kanal dan Semua status.</p>
+      </div>`;
+    return;
+  }
+  grid.innerHTML = filtered.map(productCard).join("");
+  document.querySelectorAll("[data-detail]").forEach((btn) => {
+    btn.addEventListener("click", () => renderDetail(btn.dataset.detail));
+  });
+  document.querySelectorAll("[data-stock-save]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const card = btn.closest("[data-product-card]");
+      const product = loadedProducts.find((p) => String(p.id) === btn.dataset.stockSave);
+      if (!card || !product) return;
+      handleStockSave({
+        product,
+        input: card.querySelector("[data-stock-input]"),
+        statusEl: card.querySelector("[data-stock-status]"),
+        button: btn,
+        onSaved: (updated) => {
+          card.querySelector("[data-stock-value]").textContent = updated.stock;
+          const badge = card.querySelector("[data-availability-badge]");
+          badge.textContent = availabilityLabel(updated.availability);
+          badge.className = availabilityBadgeClass(updated.availability);
+        },
+      });
+    });
+  });
 }
 
 async function renderList() {
@@ -76,8 +208,8 @@ async function renderList() {
     <div class="card mb-4 text-sm">
       <p class="font-semibold mb-1">Panduan singkat</p>
       <ol class="list-decimal ml-5 space-y-1 text-slate-600">
-        <li>Lihat stok dan harga contoh tiap produk di kartu produk, lalu klik Lihat Detail untuk riwayat pergerakan stok.</li>
-        <li>Ubah stok dari halaman detail produk, lalu simpan dan periksa baris statusnya (berhasil atau gagal).</li>
+        <li>Cari produk lewat kotak pencarian atau filter kanal dan status stok, lalu klik Lihat Detail untuk riwayat pergerakan stok.</li>
+        <li>Ubah stok langsung di kartu produk atau halaman detail: isi stok baru, klik Simpan Stok, lalu periksa pesan berhasil atau gagalnya.</li>
         <li>Import CSV untuk menambah banyak produk contoh sekaligus, atau Export CSV untuk di-upload manual oleh owner di Seller Centre; pilih channel dulu kalau hanya butuh satu channel.</li>
         <li>Tanya soal produk, stok, atau harga di halaman Chat AI; jawaban memakai data contoh dan status Generative AI-nya tampil di bawah jawaban.</li>
         <li>Lihat ringkasan bisnis dan forecast 7 hari di halaman Insights.</li>
@@ -99,7 +231,39 @@ async function renderList() {
       <span class="text-xs text-slate-500">Format kolom sama dengan export: product_id, sku, product_name, price_idr, stock, channel, data_label. Baris tidak valid dilewati dan alasannya ditampilkan; produk hasil import tetap berlabel contoh.</span>
       <div id="import-result" class="w-full"></div>
     </div>
+    <div class="card mb-4">
+      <div class="flex flex-wrap gap-3 items-end">
+        <label class="text-sm flex-1" style="min-width: 12rem">Cari produk
+          <input id="filter-search" type="search" placeholder="Nama produk atau SKU, contoh: Air Force atau NK-DUMMY-001" class="border rounded px-2 py-1 w-full mt-1" />
+        </label>
+        <label class="text-sm">Kanal
+          <select id="filter-channel" class="border rounded px-2 py-1 w-full mt-1">
+            <option value="">Semua kanal</option>
+            <option>Shopee</option><option>Tokopedia</option><option>Carousell</option>
+          </select>
+        </label>
+        <label class="text-sm">Status stok
+          <select id="filter-availability" class="border rounded px-2 py-1 w-full mt-1">
+            <option value="">Semua status</option>
+            <option value="tersedia">Tersedia</option>
+            <option value="menipis">Menipis</option>
+            <option value="habis">Habis</option>
+          </select>
+        </label>
+        <button id="filter-reset" class="bg-slate-200 text-slate-900 px-3 py-1 rounded text-sm">Reset filter</button>
+      </div>
+      <p id="filter-count" class="text-sm text-slate-500 mt-2" aria-live="polite"></p>
+    </div>
     <div id="status"></div><div id="grid" class="product-grid mt-4"></div>`;
+  document.getElementById("filter-search").addEventListener("input", applyProductFilters);
+  document.getElementById("filter-channel").addEventListener("change", applyProductFilters);
+  document.getElementById("filter-availability").addEventListener("change", applyProductFilters);
+  document.getElementById("filter-reset").addEventListener("click", () => {
+    document.getElementById("filter-search").value = "";
+    document.getElementById("filter-channel").value = "";
+    document.getElementById("filter-availability").value = "";
+    applyProductFilters();
+  });
   document.getElementById("export-csv").addEventListener("click", () => {
     if (isStaticPages()) {
       setStatus(document.getElementById("status"), "error", "Export CSV butuh backend, jadi nonaktif di demo statis GitHub Pages.");
@@ -142,11 +306,9 @@ async function loadProducts() {
   setStatus(status, "loading", "Memuat produk...");
   try {
     const products = await listProducts();
+    loadedProducts = products;
     setStatus(status, "success", `${products.length} produk contoh dimuat.`);
-    document.getElementById("grid").innerHTML = products.map(productCard).join("");
-    document.querySelectorAll("[data-detail]").forEach((btn) => {
-      btn.addEventListener("click", () => renderDetail(btn.dataset.detail));
-    });
+    applyProductFilters();
     const lowStock = products.filter((p) => p.stock <= 5);
     if (lowStock.length > 0) {
       showLowStockAlert(`Peringatan stok menipis: ${lowStock.length} produk contoh stoknya menipis atau habis (stok 5 atau kurang). Periksa daftar produk atau halaman Insights.`);
@@ -176,14 +338,40 @@ async function renderDetail(id) {
     const p = await getProduct(id);
     const movements = await listMovements(id);
     setStatus(status, "success", "Detail produk berhasil dimuat.");
+    const movementListHtml = (items) =>
+      items.map((m) => `<li>${escapeHtml(m.created_at)} - ${escapeHtml(m.type)} ${m.quantity} (${escapeHtml(m.note || "-")})</li>`).join("") || "<li>Belum ada riwayat.</li>";
     document.getElementById("detail").innerHTML = `
-      <div class="card">
-        <h2 class="text-xl font-bold">${p.name}</h2>
-        <p>ID: ${p.id} | Harga contoh: Rp ${p.price.toLocaleString("id-ID")} | Stok: ${p.stock} | ${p.availability}</p>
-        <p class="mt-2">Kanal (label): ${p.channels.join(", ")}</p>
+      <div class="card" data-product-card="${escapeHtml(p.id)}">
+        <h2 class="text-xl font-bold">${escapeHtml(p.name)}</h2>
+        <p class="text-sm text-slate-500">SKU: ${escapeHtml(p.sku || p.id)} - data contoh</p>
+        <p class="mt-2">Harga contoh: Rp ${p.price.toLocaleString("id-ID")} | Stok: <strong data-stock-value>${p.stock}</strong></p>
+        <span data-availability-badge class="${availabilityBadgeClass(p.availability)}">${escapeHtml(availabilityLabel(p.availability))}</span>
+        <p class="mt-2">Kanal (label, bukan sinkronisasi): ${escapeHtml(p.channels.join(", "))}</p>
+        <div class="max-w-md">${stockEditorHtml(p)}</div>
         <h3 class="font-semibold mt-4">Riwayat stok (contoh)</h3>
-        <ul class="text-sm mt-2">${movements.map((m) => `<li>${m.created_at} - ${m.type} ${m.quantity} (${m.note || "-"})</li>`).join("") || "<li>Belum ada riwayat.</li>"}</ul>
+        <ul id="movement-list" class="text-sm mt-2">${movementListHtml(movements)}</ul>
       </div>`;
+    const card = document.querySelector("[data-product-card]");
+    card.querySelector("[data-stock-save]").addEventListener("click", (e) => {
+      handleStockSave({
+        product: p,
+        input: card.querySelector("[data-stock-input]"),
+        statusEl: card.querySelector("[data-stock-status]"),
+        button: e.currentTarget,
+        onSaved: async (updated) => {
+          card.querySelector("[data-stock-value]").textContent = updated.stock;
+          const badge = card.querySelector("[data-availability-badge]");
+          badge.textContent = availabilityLabel(updated.availability);
+          badge.className = availabilityBadgeClass(updated.availability);
+          try {
+            document.getElementById("movement-list").innerHTML = movementListHtml(await listMovements(updated.id));
+          } catch {
+            // The save itself already succeeded; a stale movement
+            // list is refreshed on the next visit to this page.
+          }
+        },
+      });
+    });
   } catch {
     setStatus(status, "error", "Gagal memuat detail produk.");
   }
@@ -253,6 +441,32 @@ async function renderInsights() {
   try {
     const d = await getInsights();
     setStatus(status, "success", "Ringkasan berhasil dimuat.");
+    // Plain-language summary cards first, so a first-time UMKM user
+    // sees the headline numbers without reading the technical model
+    // tables below. Everything is still labelled contoh.
+    const businessSummary = d.data_science?.business_summary;
+    const unitsByChannel = businessSummary?.units_by_channel_dummy || {};
+    const topChannel = Object.entries(unitsByChannel).sort((a, b) => b[1] - a[1])[0];
+    const formatNumber = (value) =>
+      typeof value === "number" ? value.toLocaleString("id-ID") : "Belum tersedia";
+    const summaryCards = [
+      { label: "Total produk contoh", value: formatNumber(d.total_products), note: "Produk di katalog contoh" },
+      { label: "Total stok contoh", value: formatNumber(d.total_stock), note: "Semua unit yang tercatat" },
+      { label: "Produk stok menipis", value: formatNumber(d.low_stock_count), note: "Stok 5 atau kurang, cek untuk restock" },
+      { label: "Unit penjualan contoh", value: formatNumber(businessSummary?.total_units_sold_dummy), note: "Total unit terjual di data contoh" },
+      {
+        label: "Kanal dengan unit terbanyak",
+        value: topChannel ? topChannel[0] : "Belum tersedia",
+        note: topChannel ? `${formatNumber(topChannel[1])} unit contoh terjual lewat kanal ini` : "Data kanal contoh belum tersedia",
+      },
+    ]
+      .map((card) => `
+        <div class="card">
+          <p class="text-sm text-slate-500">${escapeHtml(card.label)}</p>
+          <p class="text-2xl font-bold mt-1">${escapeHtml(card.value)}</p>
+          <p class="text-sm text-slate-500 mt-1">${escapeHtml(card.note)}</p>
+        </div>`)
+      .join("");
     // Phase 1: Data Science section, served by GET /api/v1/insights
     // from the Data Science dummy outputs. Every figure is labelled
     // dummy; when the outputs are missing the backend returns
@@ -305,11 +519,15 @@ async function renderInsights() {
         ${forecastHtml}`;
     }
     document.getElementById("insights").innerHTML = `
-      <div class="card">
-        <p>Total produk contoh: ${d.total_products}</p>
-        <p>Total stok contoh: ${d.total_stock}</p>
-        <p>Produk stok menipis/habis: ${d.low_stock_count}</p>
-        <ul class="text-sm mt-2">${d.low_stock_products.map((p) => `<li>${p.name} - stok ${p.stock}</li>`).join("")}</ul>
+      <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">${summaryCards}</div>
+      <div class="card mt-4">
+        <h3 class="font-semibold">Produk yang stoknya menipis atau habis (contoh)</h3>
+        <p class="text-sm text-slate-500 mt-1">Produk berikut stoknya 5 atau kurang, jadi paling perlu dicek untuk restock.</p>
+        <ul class="text-sm mt-2">${d.low_stock_products.map((p) => `<li>${escapeHtml(p.name)} - stok ${p.stock}</li>`).join("") || "<li>Tidak ada produk stok menipis.</li>"}</ul>
+      </div>
+      <div class="card mt-4">
+        <h3 class="text-lg font-bold">Bagian teknis Data Science (data contoh)</h3>
+        <p class="text-sm text-slate-500 mt-1">Bagian ini untuk memeriksa cara model bekerja. Angka seperti MAE dan RMSE menunjukkan rata-rata kesalahan perkiraan model; makin kecil makin baik, dan semua angkanya dihitung dari data contoh.</p>
         ${dsHtml}
       </div>`;
   } catch {
