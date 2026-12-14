@@ -64,12 +64,20 @@ function availabilityLabel(value) {
 }
 function availabilityBadgeClass(value) {
   const known = availabilityLabels[value] ? value : "tersedia";
-  return `inline-block mt-2 px-2 py-1 rounded text-xs badge-${known}`;
+  return `inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold badge-${known}`;
 }
 
 // Products already loaded from the backend; search and filters work
 // on this list client-side, so typing does not refetch anything.
 let loadedProducts = [];
+
+// The grid shows one page of products at a time instead of all 120
+// at once, which made scrolling endless (teammate feedback).
+const PAGE_SIZE = 12;
+let currentProductPage = 1;
+
+const prefersReducedMotion = () =>
+  window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Stock editor used on the product card and the detail view, so the
 // owner never has to type a Product ID by hand. The input is
@@ -78,11 +86,11 @@ let loadedProducts = [];
 // quantity), which recomputes availability on the backend.
 function stockEditorHtml(p) {
   return `
-      <div class="mt-3 flex gap-2 items-end">
-        <label class="text-sm flex-1">Stok baru
-          <input data-stock-input type="number" min="0" step="1" value="${p.stock}" class="border rounded px-2 py-1 w-full mt-1" />
+      <div class="flex gap-2 items-end">
+        <label class="text-xs font-medium text-slate-500 flex-1">Stok baru
+          <input data-stock-input type="number" min="0" step="1" value="${p.stock}" class="border border-slate-300 rounded-lg px-2.5 py-1.5 w-full mt-1 text-sm text-slate-900" />
         </label>
-        <button data-stock-save="${escapeHtml(p.id)}" class="bg-slate-900 text-white px-3 py-1 rounded text-sm shrink-0">Simpan Stok</button>
+        <button data-stock-save="${escapeHtml(p.id)}" class="bg-slate-900 text-white px-3 py-1.5 rounded-lg text-sm font-medium shrink-0 whitespace-nowrap">Simpan Stok</button>
       </div>
       <div data-stock-status class="text-sm mt-2" aria-live="polite"></div>`;
 }
@@ -138,23 +146,78 @@ async function handleStockSave({ product, input, statusEl, button, onSaved }) {
 
 function productCard(p) {
   return `
-    <article class="card" data-product-card="${escapeHtml(p.id)}">
-      <h3 class="font-semibold">${escapeHtml(p.name)}</h3>
-      <p class="text-sm text-slate-500">SKU: ${escapeHtml(p.sku || p.id)} - data contoh</p>
-      <p class="mt-2">Harga contoh: Rp ${p.price.toLocaleString("id-ID")}</p>
-      <p>Stok: <strong data-stock-value>${p.stock}</strong></p>
-      <span data-availability-badge class="${availabilityBadgeClass(p.availability)}">${escapeHtml(availabilityLabel(p.availability))}</span>
-      <p class="text-sm mt-2">Kanal (label, bukan sinkronisasi): ${escapeHtml(p.channels.join(", "))}</p>
-      ${stockEditorHtml(p)}
-      <button data-detail="${escapeHtml(p.id)}" class="mt-3 bg-slate-900 text-white px-3 py-1 rounded text-sm">Lihat Detail</button>
+    <article class="card product-card" data-product-card="${escapeHtml(p.id)}">
+      <h3 class="text-base font-semibold leading-snug text-slate-900">${escapeHtml(p.name)}</h3>
+      <p class="text-xs text-slate-400 mt-1">SKU: ${escapeHtml(p.sku || p.id)} · data contoh</p>
+      <div class="mt-4 flex items-end justify-between gap-3">
+        <p>
+          <span class="block text-xs font-medium text-slate-500">Harga contoh</span>
+          <span class="block text-lg font-bold leading-tight text-slate-900">Rp ${p.price.toLocaleString("id-ID")}</span>
+        </p>
+        <p class="text-right">
+          <span class="block text-xs font-medium text-slate-500">Stok</span>
+          <strong data-stock-value class="block text-lg font-bold leading-tight text-slate-900">${p.stock}</strong>
+        </p>
+      </div>
+      <div class="mt-3 flex items-center gap-2 flex-wrap">
+        <span data-availability-badge class="${availabilityBadgeClass(p.availability)}">${escapeHtml(availabilityLabel(p.availability))}</span>
+        <span class="text-xs text-slate-500">Kanal (label, bukan sinkronisasi): ${escapeHtml(p.channels.join(", "))}</span>
+      </div>
+      <div class="mt-auto pt-4">
+        <div class="border-t border-slate-100 pt-3">
+          ${stockEditorHtml(p)}
+          <button data-detail="${escapeHtml(p.id)}" class="mt-3 w-full bg-slate-100 text-slate-900 px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-200">Lihat Detail</button>
+        </div>
+      </div>
     </article>`;
 }
 
+// Page numbers for the pagination controls, compacted with an
+// ellipsis when there are many pages so the controls still fit a
+// phone screen (120 products at 12 per page is 10 pages).
+function pageWindow(current, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const wanted = [1, total, current - 1, current, current + 1]
+    .filter((page, index, all) => page >= 1 && page <= total && all.indexOf(page) === index)
+    .sort((a, b) => a - b);
+  const windowPages = [];
+  wanted.forEach((page, index) => {
+    if (index > 0 && page - wanted[index - 1] > 1) windowPages.push("…");
+    windowPages.push(page);
+  });
+  return windowPages;
+}
+
+function renderPagination(totalPages) {
+  const container = document.getElementById("pagination");
+  if (!container) return;
+  if (totalPages <= 1) {
+    container.innerHTML = "";
+    return;
+  }
+  const pageButton = (page) => `
+    <button type="button" data-page-nav="${page}" ${page === currentProductPage ? 'aria-current="page"' : ""}
+      class="pagination-btn ${page === currentProductPage ? "is-active" : ""}"
+      aria-label="Ke halaman ${page}">${page}</button>`;
+  container.innerHTML = `
+    <nav aria-label="Halaman daftar produk" class="flex flex-wrap items-center justify-center gap-1.5 mt-6">
+      <button type="button" data-page-nav="prev" class="pagination-btn pagination-step" ${currentProductPage === 1 ? "disabled" : ""}>Sebelumnya</button>
+      ${pageWindow(currentProductPage, totalPages)
+        .map((page) => (page === "…" ? `<span class="px-1 text-slate-400" aria-hidden="true">…</span>` : pageButton(page)))
+        .join("")}
+      <button type="button" data-page-nav="next" class="pagination-btn pagination-step" ${currentProductPage === totalPages ? "disabled" : ""}>Berikutnya</button>
+    </nav>
+    <p class="text-center text-xs text-slate-500 mt-2">Halaman ${currentProductPage} dari ${totalPages}</p>`;
+}
+
 // Search (name and SKU), channel filter, and availability filter
-// compose: a product must match all three to stay visible.
-function applyProductFilters() {
+// compose: a product must match all three to stay visible. The
+// result is paginated 12 at a time; changing the search or any
+// filter goes back to page 1.
+function applyProductFilters({ resetPage = false, scrollToGrid = false } = {}) {
   const grid = document.getElementById("grid");
   if (!grid) return;
+  if (resetPage) currentProductPage = 1;
   const query = (document.getElementById("filter-search")?.value || "").trim().toLowerCase();
   const channel = document.getElementById("filter-channel")?.value || "";
   const availability = document.getElementById("filter-availability")?.value || "";
@@ -166,9 +229,19 @@ function applyProductFilters() {
       (!availability || p.availability === availability)
     );
   });
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  currentProductPage = Math.min(Math.max(1, currentProductPage), totalPages);
+  const startIndex = (currentProductPage - 1) * PAGE_SIZE;
+  const visible = filtered.slice(startIndex, startIndex + PAGE_SIZE);
   const countEl = document.getElementById("filter-count");
   if (countEl) {
-    countEl.textContent = `Menampilkan ${filtered.length} dari ${loadedProducts.length} produk contoh.`;
+    if (filtered.length === 0) {
+      countEl.textContent = `Menampilkan 0 dari ${loadedProducts.length} produk contoh.`;
+    } else if (filtered.length === loadedProducts.length) {
+      countEl.textContent = `Menampilkan ${startIndex + 1}-${startIndex + visible.length} dari ${filtered.length} produk contoh.`;
+    } else {
+      countEl.textContent = `Menampilkan ${startIndex + 1}-${startIndex + visible.length} dari ${filtered.length} produk contoh yang cocok dengan filter (total ${loadedProducts.length} produk).`;
+    }
   }
   if (filtered.length === 0) {
     grid.innerHTML = `
@@ -176,9 +249,14 @@ function applyProductFilters() {
         <p class="font-semibold">Tidak ada produk contoh yang cocok.</p>
         <p class="text-sm text-slate-500 mt-1">Coba ubah kata kunci pencarian, atau pilih Semua kanal dan Semua status.</p>
       </div>`;
+    renderPagination(1);
     return;
   }
-  grid.innerHTML = filtered.map(productCard).join("");
+  grid.innerHTML = visible.map(productCard).join("");
+  renderPagination(totalPages);
+  if (scrollToGrid) {
+    grid.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+  }
   document.querySelectorAll("[data-detail]").forEach((btn) => {
     btn.addEventListener("click", () => renderDetail(btn.dataset.detail));
   });
@@ -204,16 +282,27 @@ function applyProductFilters() {
 }
 
 async function renderList() {
+  currentProductPage = 1;
   app.innerHTML = `<h2 class="text-xl font-bold mb-4">Daftar Produk (Data Contoh)</h2>
-    <div class="card mb-4 text-sm">
-      <p class="font-semibold mb-1">Panduan singkat</p>
-      <ol class="list-decimal ml-5 space-y-1 text-slate-600">
-        <li>Cari produk lewat kotak pencarian atau filter kanal dan status stok, lalu klik Lihat Detail untuk riwayat pergerakan stok.</li>
-        <li>Ubah stok langsung di kartu produk atau halaman detail: isi stok baru, klik Simpan Stok, lalu periksa pesan berhasil atau gagalnya.</li>
-        <li>Import CSV untuk menambah banyak produk contoh sekaligus, atau Export CSV untuk di-upload manual oleh owner di Seller Centre; pilih channel dulu kalau hanya butuh satu channel.</li>
-        <li>Tanya soal produk, stok, atau harga di halaman Chat AI; jawaban memakai data contoh dan status Generative AI-nya tampil di bawah jawaban.</li>
-        <li>Lihat ringkasan bisnis dan forecast 7 hari di halaman Insights.</li>
-      </ol>
+    <div class="card mb-4 text-sm guide-card">
+      <button type="button" id="guide-toggle" class="guide-toggle" aria-expanded="false" aria-controls="guide-body">
+        <span class="font-semibold text-slate-900">Panduan singkat</span>
+        <span class="flex items-center gap-2">
+          <span class="text-xs text-slate-400">5 langkah, klik untuk membuka</span>
+          <svg class="guide-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </span>
+      </button>
+      <div id="guide-body" class="guide-body">
+        <div class="guide-body-inner">
+          <ol class="list-decimal ml-5 space-y-2 leading-relaxed text-slate-600 pt-3">
+            <li>Cari produk lewat kotak pencarian atau filter kanal dan status stok, lalu klik Lihat Detail untuk riwayat pergerakan stok.</li>
+            <li>Ubah stok langsung di kartu produk atau halaman detail: isi stok baru, klik Simpan Stok, lalu periksa pesan berhasil atau gagalnya.</li>
+            <li>Import CSV untuk menambah banyak produk contoh sekaligus, atau Export CSV untuk di-upload manual oleh owner di Seller Centre; pilih channel dulu kalau hanya butuh satu channel.</li>
+            <li>Tanya soal produk, stok, atau harga di halaman Chat AI; jawaban memakai data contoh dan status Generative AI-nya tampil di bawah jawaban.</li>
+            <li>Lihat ringkasan bisnis dan forecast 7 hari di halaman Insights.</li>
+          </ol>
+        </div>
+      </div>
     </div>
     <div class="card mb-4 flex flex-wrap gap-2 items-center">
       <span class="text-sm font-semibold">Export CSV (upload manual):</span>
@@ -254,15 +343,32 @@ async function renderList() {
       </div>
       <p id="filter-count" class="text-sm text-slate-500 mt-2" aria-live="polite"></p>
     </div>
-    <div id="status"></div><div id="grid" class="product-grid mt-4"></div>`;
-  document.getElementById("filter-search").addEventListener("input", applyProductFilters);
-  document.getElementById("filter-channel").addEventListener("change", applyProductFilters);
-  document.getElementById("filter-availability").addEventListener("change", applyProductFilters);
+    <div id="status"></div><div id="grid" class="product-grid mt-4"></div><div id="pagination"></div>`;
+  const guideToggle = document.getElementById("guide-toggle");
+  guideToggle.addEventListener("click", () => {
+    const body = document.getElementById("guide-body");
+    const isOpen = body.classList.toggle("is-open");
+    guideToggle.setAttribute("aria-expanded", String(isOpen));
+    guideToggle.classList.toggle("is-open", isOpen);
+  });
+  const refilterFromFirstPage = () => applyProductFilters({ resetPage: true });
+  document.getElementById("filter-search").addEventListener("input", refilterFromFirstPage);
+  document.getElementById("filter-channel").addEventListener("change", refilterFromFirstPage);
+  document.getElementById("filter-availability").addEventListener("change", refilterFromFirstPage);
   document.getElementById("filter-reset").addEventListener("click", () => {
     document.getElementById("filter-search").value = "";
     document.getElementById("filter-channel").value = "";
     document.getElementById("filter-availability").value = "";
-    applyProductFilters();
+    applyProductFilters({ resetPage: true });
+  });
+  document.getElementById("pagination").addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-page-nav]");
+    if (!btn || btn.disabled) return;
+    const target = btn.dataset.pageNav;
+    if (target === "prev") currentProductPage -= 1;
+    else if (target === "next") currentProductPage += 1;
+    else currentProductPage = Number(target);
+    applyProductFilters({ scrollToGrid: true });
   });
   document.getElementById("export-csv").addEventListener("click", () => {
     if (isStaticPages()) {
@@ -308,7 +414,7 @@ async function loadProducts() {
     const products = await listProducts();
     loadedProducts = products;
     setStatus(status, "success", `${products.length} produk contoh dimuat.`);
-    applyProductFilters();
+    applyProductFilters({ resetPage: true });
     const lowStock = products.filter((p) => p.stock <= 5);
     if (lowStock.length > 0) {
       showLowStockAlert(`Peringatan stok menipis: ${lowStock.length} produk contoh stoknya menipis atau habis (stok 5 atau kurang). Periksa daftar produk atau halaman Insights.`);
@@ -341,15 +447,26 @@ async function renderDetail(id) {
     const movementListHtml = (items) =>
       items.map((m) => `<li>${escapeHtml(m.created_at)} - ${escapeHtml(m.type)} ${m.quantity} (${escapeHtml(m.note || "-")})</li>`).join("") || "<li>Belum ada riwayat.</li>";
     document.getElementById("detail").innerHTML = `
-      <div class="card" data-product-card="${escapeHtml(p.id)}">
-        <h2 class="text-xl font-bold">${escapeHtml(p.name)}</h2>
-        <p class="text-sm text-slate-500">SKU: ${escapeHtml(p.sku || p.id)} - data contoh</p>
-        <p class="mt-2">Harga contoh: Rp ${p.price.toLocaleString("id-ID")} | Stok: <strong data-stock-value>${p.stock}</strong></p>
-        <span data-availability-badge class="${availabilityBadgeClass(p.availability)}">${escapeHtml(availabilityLabel(p.availability))}</span>
-        <p class="mt-2">Kanal (label, bukan sinkronisasi): ${escapeHtml(p.channels.join(", "))}</p>
-        <div class="max-w-md">${stockEditorHtml(p)}</div>
-        <h3 class="font-semibold mt-4">Riwayat stok (contoh)</h3>
-        <ul id="movement-list" class="text-sm mt-2">${movementListHtml(movements)}</ul>
+      <div class="card product-card" data-product-card="${escapeHtml(p.id)}">
+        <h2 class="text-xl font-bold leading-snug text-slate-900">${escapeHtml(p.name)}</h2>
+        <p class="text-xs text-slate-400 mt-1">SKU: ${escapeHtml(p.sku || p.id)} · data contoh</p>
+        <div class="mt-4 flex items-end gap-8">
+          <p>
+            <span class="block text-xs font-medium text-slate-500">Harga contoh</span>
+            <span class="block text-lg font-bold leading-tight text-slate-900">Rp ${p.price.toLocaleString("id-ID")}</span>
+          </p>
+          <p>
+            <span class="block text-xs font-medium text-slate-500">Stok</span>
+            <strong data-stock-value class="block text-lg font-bold leading-tight text-slate-900">${p.stock}</strong>
+          </p>
+        </div>
+        <div class="mt-3 flex items-center gap-2 flex-wrap">
+          <span data-availability-badge class="${availabilityBadgeClass(p.availability)}">${escapeHtml(availabilityLabel(p.availability))}</span>
+          <span class="text-xs text-slate-500">Kanal (label, bukan sinkronisasi): ${escapeHtml(p.channels.join(", "))}</span>
+        </div>
+        <div class="max-w-md mt-4 border-t border-slate-100 pt-3">${stockEditorHtml(p)}</div>
+        <h3 class="font-semibold mt-6">Riwayat stok (contoh)</h3>
+        <ul id="movement-list" class="text-sm mt-2 space-y-1 leading-relaxed text-slate-600">${movementListHtml(movements)}</ul>
       </div>`;
     const card = document.querySelector("[data-product-card]");
     card.querySelector("[data-stock-save]").addEventListener("click", (e) => {
@@ -432,6 +549,68 @@ async function renderChat() {
       setStatus(status, "error", `Gagal: ${msg}${isStaticPages() ? " Di GitHub Pages, fitur ini nonaktif karena backend belum di-deploy." : ""}`);
     }
   });
+}
+
+// Ringkasan visuals, plain CSS bars only (no chart library). Every
+// number comes from the insights payload and stays labelled contoh.
+const channelBarColors = { Shopee: "#ee4d2d", Tokopedia: "#03ac0e", Carousell: "#e11d48" };
+
+function horizontalBars(entries, colorFor, labelWidthClass = "w-24") {
+  const max = Math.max(...entries.map(([, value]) => value), 1);
+  return entries
+    .map(([label, value]) => `
+      <div class="flex items-center gap-3">
+        <span class="${labelWidthClass} shrink-0 text-sm text-slate-600 truncate">${escapeHtml(label)}</span>
+        <div class="flex-1 h-5 bg-slate-100 rounded-full overflow-hidden">
+          <div class="bar-fill h-full rounded-full" style="width: ${Math.max(2, (value / max) * 100).toFixed(1)}%; background: ${colorFor(label)}"></div>
+        </div>
+        <span class="w-16 shrink-0 text-right text-sm font-semibold text-slate-900">${value.toLocaleString("id-ID")}</span>
+      </div>`)
+    .join("");
+}
+
+function availabilityVisual(byAvailability) {
+  const segments = [
+    { key: "tersedia", label: "Tersedia", color: "#22c55e" },
+    { key: "menipis", label: "Menipis", color: "#f59e0b" },
+    { key: "habis", label: "Habis", color: "#ef4444" },
+  ].map((segment) => ({ ...segment, count: byAvailability?.[segment.key] ?? 0 }));
+  const total = segments.reduce((sum, segment) => sum + segment.count, 0) || 1;
+  const bar = segments
+    .filter((segment) => segment.count > 0)
+    .map((segment) => `<div class="bar-fill h-full" title="${segment.label}: ${segment.count} produk contoh" style="width: ${((segment.count / total) * 100).toFixed(1)}%; background: ${segment.color}"></div>`)
+    .join("");
+  const legend = segments
+    .map((segment) => `
+      <li class="flex items-center gap-2 text-sm">
+        <span class="w-3 h-3 rounded-full shrink-0" style="background: ${segment.color}"></span>
+        <span class="text-slate-600">${segment.label}</span>
+        <span class="ml-auto font-semibold text-slate-900">${segment.count} produk</span>
+        <span class="w-14 text-right text-slate-500">${((segment.count / total) * 100).toFixed(1).replace(".", ",")}%</span>
+      </li>`)
+    .join("");
+  return `
+    <div class="flex h-6 rounded-full overflow-hidden bg-slate-100" role="img" aria-label="Proporsi ketersediaan stok contoh: ${segments.map((s) => `${s.label} ${s.count}`).join(", ")}">${bar}</div>
+    <ul class="mt-4 space-y-2">${legend}</ul>`;
+}
+
+function lowStockRows(products) {
+  return [...products]
+    .sort((a, b) => a.stock - b.stock || a.name.localeCompare(b.name))
+    .map((p) => {
+      const color = p.stock === 0 ? "#ef4444" : p.stock <= 2 ? "#f97316" : "#f59e0b";
+      const chipClass = p.stock === 0 ? "badge-habis" : "badge-menipis";
+      const chipText = p.stock === 0 ? "Habis · 0" : `Menipis · ${p.stock}`;
+      return `
+        <li class="flex items-center gap-3 py-1.5">
+          <span class="flex-1 min-w-0 truncate text-sm text-slate-700">${escapeHtml(p.name)}</span>
+          <span class="hidden sm:block w-20 h-2 bg-slate-100 rounded-full overflow-hidden shrink-0" aria-hidden="true">
+            <span class="bar-fill block h-full rounded-full" style="width: ${Math.min(100, (p.stock / 5) * 100)}%; background: ${color}"></span>
+          </span>
+          <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 ${chipClass}">${chipText}</span>
+        </li>`;
+    })
+    .join("");
 }
 
 async function renderInsights() {
@@ -518,12 +697,39 @@ async function renderInsights() {
         <p class="text-sm text-slate-500">${m.limitation || "Angka ini hanya demo pipeline pada data dummy, bukan forecast untuk ditindaklanjuti."}</p>
         ${forecastHtml}`;
     }
+    const channelEntries = Object.entries(unitsByChannel).sort((a, b) => b[1] - a[1]);
+    const categoryEntries = Object.entries(businessSummary?.units_by_category_dummy || {}).sort((a, b) => b[1] - a[1]);
+    const channelChartHtml = channelEntries.length
+      ? `<div class="mt-4 space-y-3">${horizontalBars(channelEntries, (label) => channelBarColors[label] || "#334155")}</div>`
+      : `<p class="text-sm text-slate-500 mt-2">Data kanal contoh belum tersedia.</p>`;
+    const categoryChartHtml = categoryEntries.length
+      ? `<div class="mt-4 grid sm:grid-cols-2 gap-x-8 gap-y-3">${horizontalBars(categoryEntries, () => "#2563eb", "w-32")}</div>`
+      : `<p class="text-sm text-slate-500 mt-2">Data kategori contoh belum tersedia.</p>`;
     document.getElementById("insights").innerHTML = `
       <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">${summaryCards}</div>
+      <div class="grid lg:grid-cols-2 gap-4 mt-4">
+        <div class="card">
+          <h3 class="font-semibold">Unit penjualan contoh per kanal</h3>
+          <p class="text-sm text-slate-500 mt-1">Kanal dengan batang terpanjang menyumbang unit contoh terbanyak.</p>
+          ${channelChartHtml}
+        </div>
+        <div class="card">
+          <h3 class="font-semibold">Ketersediaan stok contoh</h3>
+          <p class="text-sm text-slate-500 mt-1">Proporsi produk contoh menurut status stoknya saat ini.</p>
+          <div class="mt-4">${availabilityVisual(d.by_availability)}</div>
+        </div>
+        <div class="card lg:col-span-2">
+          <h3 class="font-semibold">Unit penjualan contoh per kategori</h3>
+          <p class="text-sm text-slate-500 mt-1">Kategori sepatu dengan unit contoh terjual terbanyak ada di urutan pertama.</p>
+          ${categoryChartHtml}
+        </div>
+      </div>
       <div class="card mt-4">
         <h3 class="font-semibold">Produk yang stoknya menipis atau habis (contoh)</h3>
-        <p class="text-sm text-slate-500 mt-1">Produk berikut stoknya 5 atau kurang, jadi paling perlu dicek untuk restock.</p>
-        <ul class="text-sm mt-2">${d.low_stock_products.map((p) => `<li>${escapeHtml(p.name)} - stok ${p.stock}</li>`).join("") || "<li>Tidak ada produk stok menipis.</li>"}</ul>
+        <p class="text-sm text-slate-500 mt-1">Produk berikut stoknya 5 atau kurang, diurutkan dari yang paling sedikit, jadi paling perlu dicek untuk restock.</p>
+        ${d.low_stock_products.length
+          ? `<ul class="mt-2 grid sm:grid-cols-2 gap-x-8">${lowStockRows(d.low_stock_products)}</ul>`
+          : `<p class="text-sm mt-2">Tidak ada produk stok menipis.</p>`}
       </div>
       <div class="card mt-4">
         <h3 class="text-lg font-bold">Bagian teknis Data Science (data contoh)</h3>
